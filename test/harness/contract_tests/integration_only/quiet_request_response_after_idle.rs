@@ -31,7 +31,7 @@ use naia_test_harness::test_helpers::{
 /// timer. 251 ticks crosses the ping threshold about 4x and accumulates
 /// about 80 quiet server ticks, preserving the RED-108734 divergence
 /// shape at a quarter of the old span. The original 1000-tick long soak
-/// stays below as one ignored test.
+/// stays below and runs in every selection (0.64 s simulated).
 const IDLE_THRESHOLD_PLUS_ONE: u64 = 251;
 
 /// Control: request/response with no preceding idle completes promptly.
@@ -58,10 +58,11 @@ fn request_response_without_idle_control() {
 /// RED 108734: the same exchange after a long quiet idle must also complete
 /// within the e2e's 200-tick bound.
 ///
-/// Long soak, marked low (nydus-7yn): the gating variants below cover the
-/// same quiet-idle act at idle-threshold-plus-one ticks; this 1000-tick
-/// form remains as an ignored soak, runnable with `--ignored`.
-#[ignore = "nydus-7yn: long soak marked low; gating spans run at idle threshold+1"]
+/// Long soak (nydus-7yn): the gating variants below cover the same
+/// quiet-idle act at idle-threshold-plus-one ticks; this 1000-tick form
+/// is the full-length soak. It runs in 0.64 s (simulated ticks), so it
+/// is ordinary priority — un-ignored per Trevor's ruling, runs in every
+/// selection.
 #[test]
 fn request_response_after_long_quiet_idle() {
     let mut scenario = Scenario::new(naia_server::ServerMode::Resident);

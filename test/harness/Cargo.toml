@@ -163,5 +163,9 @@ path = "contract_tests/integration_only/world_server_enum_shell.rs"
 name = "12_reconnect_cancel"
 path = "contract_tests/integration_only/12_reconnect_cancel.rs"
 
+[[bin]]
+name = "namako_gate"
+path = "src/bin/namako_gate.rs"
+
 [lints]
 workspace = true
