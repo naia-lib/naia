@@ -21,6 +21,19 @@ use naia_test_harness::test_helpers::{
     client_connect, server_and_client_connected, server_and_client_disconnected, test_client_config,
 };
 
+/// Idle span for the gating variants, in harness ticks (nydus-7yn
+/// slow-gate fix). The quiet-link machinery engages at two smaller
+/// thresholds: the server emits an empty Data boundary on every quiet
+/// server tick (50ms default interval), and the first ping fires at 63
+/// harness ticks (1s ping interval at the harness 16ms tick;
+/// `Timer::ringing()` is strict `>`). The 4s heartbeat never engages
+/// while Data packets flow — every sent packet resets the heartbeat
+/// timer. 251 ticks crosses the ping threshold about 4x and accumulates
+/// about 80 quiet server ticks, preserving the RED-108734 divergence
+/// shape at a quarter of the old span. The original 1000-tick long soak
+/// stays below as one ignored test.
+const IDLE_THRESHOLD_PLUS_ONE: u64 = 251;
+
 /// Control: request/response with no preceding idle completes promptly.
 #[test]
 fn request_response_without_idle_control() {
@@ -44,6 +57,11 @@ fn request_response_without_idle_control() {
 
 /// RED 108734: the same exchange after a long quiet idle must also complete
 /// within the e2e's 200-tick bound.
+///
+/// Long soak, marked low (nydus-7yn): the gating variants below cover the
+/// same quiet-idle act at idle-threshold-plus-one ticks; this 1000-tick
+/// form remains as an ignored soak, runnable with `--ignored`.
+#[ignore = "nydus-7yn: long soak marked low; gating spans run at idle threshold+1"]
 #[test]
 fn request_response_after_long_quiet_idle() {
     let mut scenario = Scenario::new(naia_server::ServerMode::Resident);
@@ -91,7 +109,7 @@ fn request_response_after_idle_with_slow_server_echo() {
         test_protocol,
     );
 
-    for _ in 0..1000 {
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 
@@ -160,7 +178,7 @@ fn request_response_after_idle_on_ordered_channel() {
         test_protocol,
     );
 
-    for _ in 0..1000 {
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 
@@ -210,8 +228,10 @@ fn request_response_after_idle_on_ordered_channel() {
 /// `LevelCatalogChannel` (`OrderedReliable`) is answered early, ~600 ticks of
 /// authoring/play traffic follow, then the publish request on the same channel
 /// and connection never resolves within 200 ticks. Mirror that here: first
-/// ordered exchange succeeds, a busy span passes, the second ordered exchange
-/// must complete within the e2e's exact 200-tick bound.
+/// ordered exchange succeeds, a busy span passes (cut to the gating span
+/// above, nydus-7yn — the e2e's ~600-tick span length is not the act), the
+/// second ordered exchange must complete within the e2e's exact 200-tick
+/// bound.
 #[test]
 fn second_ordered_request_after_busy_span_completes_within_200_ticks() {
     let mut scenario = Scenario::new(naia_server::ServerMode::Resident);
@@ -266,7 +286,8 @@ fn second_ordered_request_after_busy_span_completes_within_200_ticks() {
 
     // Busy span: both sides tick with no catalog traffic, like the e2e's
     // authoring/save/leave/rejoin/play legs between create and publish.
-    for _ in 0..650 {
+    // Cut to idle threshold+1 (nydus-7yn); the span's length is not the act.
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 
