@@ -96,16 +96,65 @@ impl PlainPacketReceiver {
     }
 
     /// Receives a packet from the Server Socket
-    // `Err` is currently unreachable, but callers branch on it so a
-    // persistently-failing channel cannot trap a drain loop; keep the
-    // signature fallible.
+    ///
+    /// A closed channel means the receive task has ended, and a
+    /// transport error item means the receive failed: both surface as
+    /// `Err` (callers branch on it so a dead channel cannot trap a
+    /// drain loop, and cannot read as "no packets" forever)
+    /// (nydus-njk). Only an empty channel reads as `Ok(None)`.
     pub fn receive(&mut self) -> Result<Option<(SocketAddr, &[u8])>, NaiaServerSocketError> {
         match self.channel_receiver.try_recv() {
-            Ok(result) => match result {
-                Ok((address, payload)) => Ok(Some((address, self.last_payload.insert(payload)))),
-                Err(_) => Ok(None),
-            },
-            Err(_) => Ok(None),
+            Ok(Ok((address, payload))) => Ok(Some((address, self.last_payload.insert(payload)))),
+            Ok(Err(error)) => Err(error),
+            Err(smol::channel::TryRecvError::Closed) => {
+                Err(NaiaServerSocketError::receiver_closed())
+            }
+            Err(smol::channel::TryRecvError::Empty) => Ok(None),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::SocketAddr;
+
+    use smol::channel;
+
+    use super::*;
+
+    fn addr() -> SocketAddr {
+        "127.0.0.1:7777".parse().expect("test address parses")
+    }
+
+    /// A closed channel means the receive task has ended (panic or
+    /// exit): it must surface as an error, never read as "no packets".
+    #[test]
+    fn closed_channel_is_an_error_not_no_packet() {
+        let (sender, receiver) = channel::unbounded();
+        drop(sender);
+        let mut packet_receiver = PlainPacketReceiver::new(receiver);
+
+        let result = packet_receiver.receive();
+        assert!(
+            result.is_err(),
+            "closed receive channel must error, got: {result:?}"
+        );
+    }
+
+    /// A transport error item on the channel must propagate, not be
+    /// swallowed as "no packet".
+    #[test]
+    fn error_item_propagates() {
+        let (sender, receiver) = channel::unbounded();
+        sender
+            .try_send(Err(NaiaServerSocketError::SendError(addr())))
+            .expect("test channel is unbounded");
+        let mut packet_receiver = PlainPacketReceiver::new(receiver);
+
+        let result = packet_receiver.receive();
+        assert!(
+            result.is_err(),
+            "error item must propagate, got: {result:?}"
+        );
     }
 }

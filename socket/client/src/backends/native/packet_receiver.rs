@@ -31,9 +31,15 @@ impl PlainPacketReceiver {
 
 impl PlainPacketReceiver {
     /// Receives a packet from the Server, or `None` if none is waiting.
+    ///
+    /// A closed channel means the receive task has ended: it surfaces
+    /// as `Err`, never as "no packet" forever (nydus-njk).
     pub fn receive(&mut self) -> Result<Option<&[u8]>, NaiaClientSocketError> {
-        if let Ok(receiver) = self.receiver_channel.lock() {
-            if let Ok(bytes) = receiver.try_recv() {
+        let receiver = self.receiver_channel.lock().map_err(|_| {
+            NaiaClientSocketError::Message("receive channel lock poisoned".to_string())
+        })?;
+        match receiver.try_recv() {
+            Ok(bytes) => {
                 let length = bytes.len();
                 if length > self.receive_buffer.len() {
                     // Beyond the transport maximum: refuse the message
@@ -41,10 +47,13 @@ impl PlainPacketReceiver {
                     return Ok(None);
                 }
                 self.receive_buffer[..length].clone_from_slice(&bytes);
-                return Ok(Some(&self.receive_buffer[..length]));
+                Ok(Some(&self.receive_buffer[..length]))
             }
+            Err(async_channel::TryRecvError::Closed) => Err(NaiaClientSocketError::Message(
+                "receive task ended (channel closed)".to_string(),
+            )),
+            Err(async_channel::TryRecvError::Empty) => Ok(None),
         }
-        Ok(None)
     }
 
     /// Get the Server's Socket address
@@ -80,6 +89,22 @@ mod tests {
         let received: &[u8] = received.expect("the 1500-byte message is delivered");
         assert_eq!(received.len(), 1500);
         assert!(received.iter().all(|&byte| byte == 7));
+    }
+
+    /// A closed channel means the receive task has ended (panic or
+    /// exit): it must surface as an error, never read as "no packet".
+    #[test]
+    fn closed_channel_is_an_error_not_no_packet() {
+        let (sender, receiver) = async_channel::unbounded::<Box<[u8]>>();
+        drop(sender);
+        let (_addr_sender, addr_receiver) = oneshot::channel();
+        let mut receiver = PlainPacketReceiver::new(AddrCell::new(addr_receiver), receiver);
+
+        let result = receiver.receive();
+        assert!(
+            result.is_err(),
+            "closed receive channel must error, got: {result:?}"
+        );
     }
 
     /// A message beyond the transport maximum is refused cleanly

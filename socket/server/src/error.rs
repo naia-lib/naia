@@ -10,6 +10,20 @@ pub enum NaiaServerSocketError {
     SendError(SocketAddr),
 }
 
+impl NaiaServerSocketError {
+    /// The socket's receive task has ended (its channel closed): the
+    /// task died or exited, so no further packets can arrive. Receivers
+    /// surface this as an error instead of reading "no packets"
+    /// forever (nydus-njk).
+    #[must_use]
+    pub fn receiver_closed() -> Self {
+        NaiaServerSocketError::Wrapped(Box::new(std::io::Error::new(
+            std::io::ErrorKind::BrokenPipe,
+            "socket receive task ended (channel closed)",
+        )))
+    }
+}
+
 impl fmt::Display for NaiaServerSocketError {
     fn fmt(&self, f: &mut fmt::Formatter) -> Result<(), fmt::Error> {
         match self {
