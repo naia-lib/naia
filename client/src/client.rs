@@ -86,6 +86,17 @@ pub struct Client<E: Copy + Eq + Hash + Send + Sync> {
     /// consulted only while the handshake is in flight, never once
     /// `server_connection` exists.
     handshake_timeout: Timer,
+    /// Instant the previous `maintain_socket` turn started. Compared
+    /// against the current turn's start to detect a sleep jump
+    /// (nydus-gzk): a gap longer than the disconnection timeout with
+    /// the connection timer already ringing means the peer went silent
+    /// during the gap, however stale buffered packets drain this turn.
+    last_turn_at: Option<Instant>,
+    /// Snapshot taken at this turn's start, before any packet drained:
+    /// the turn began after a longer-than-timeout gap with the
+    /// connection deadline already crossed. OR'd into
+    /// `is_disconnecting` for this turn only; recomputed every turn.
+    turn_woke_silent: bool,
     /// Counts handshake-packet send failures within the current attempt so
     /// the first success can report how lossy the path was. Reset with the
     /// attempt, alongside the two first-event flags below. Connection-phase
@@ -268,6 +279,8 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
             server_disconnect: false,
             server_disconnect_details: None,
             handshake_timeout: Timer::new(client_config.connection.disconnection_timeout_duration),
+            last_turn_at: None,
+            turn_woke_silent: false,
             handshake_failed_sends: 0,
             handshake_first_send_logged: false,
             handshake_first_inbound_logged: false,
@@ -429,7 +442,10 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
     /// Returns whether or not the client is disconnecting
     fn is_disconnecting(&self) -> bool {
         if let Some(connection) = &self.server_connection {
-            connection.should_drop() || self.manual_disconnect || self.server_disconnect
+            connection.should_drop()
+                || self.turn_woke_silent
+                || self.manual_disconnect
+                || self.server_disconnect
         } else {
             false
         }
@@ -2549,7 +2565,29 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         assert!(self.protocol.client_authoritative_entities, "Cannot perform this operation: Client Authoritative Entities are not enabled! Enable them in the Protocol, with the `enable_client_authoritative_entities() method, and note that if you do enable them, to make sure you handle all Spawn/Insert/Update events in the Server, as this may be an attack vector.");
     }
 
+    /// nydus-gzk: snapshot wake-silence at turn start, BEFORE this
+    /// turn drains any packets. A turn gap longer than the
+    /// disconnection timeout with the connection timer already ringing
+    /// means no packet was heard for a full timeout window ending at
+    /// this turn's start (e.g. the machine slept through the server's
+    /// drop): the connection reads disconnecting for this turn even
+    /// if stale packets buffered across the gap drain below and would
+    /// otherwise re-arm the timer for another awake timeout.
+    fn note_turn_start(&mut self) {
+        let now = Instant::now();
+        let (Some(last), Some(connection)) = (&self.last_turn_at, &self.server_connection) else {
+            self.turn_woke_silent = false;
+            self.last_turn_at = Some(now);
+            return;
+        };
+        self.turn_woke_silent = last.elapsed(&now)
+            > self.client_config.connection.disconnection_timeout_duration
+            && connection.should_drop();
+        self.last_turn_at = Some(now);
+    }
+
     fn maintain_socket(&mut self) {
+        self.note_turn_start();
         // Tick bandwidth monitors to clear expired packets
         self.io.tick_bandwidth_monitors();
 
@@ -3199,6 +3237,10 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         self.server_disconnect_details = None;
         // A rung give-up timer must not leak into the next attempt either.
         self.handshake_timeout.reset();
+        // Wake-silence snapshot likewise: the next attempt starts with
+        // no previous turn and no pending wake-drop from this one.
+        self.last_turn_at = None;
+        self.turn_woke_silent = false;
         // Same for the phase-logging attempt scope: the next dial reports
         // its own first send, first inbound datagram, and failure count.
         self.handshake_failed_sends = 0;

@@ -408,6 +408,108 @@ fn heard_packet_rearms_drop_timer() {
     .unwrap();
 }
 
+/// A receiver that releases only `available` packets (shared gate the
+/// test opens between turns), so a packet can be staged to arrive on a
+/// chosen later turn — e.g. a stale pre-drop packet buffered across a
+/// client sleep, drained on the wake turn.
+#[cfg(feature = "test_time")]
+#[derive(Clone)]
+struct StagedReceiver {
+    packets: Vec<Vec<u8>>,
+    next: usize,
+    available: Arc<AtomicUsize>,
+}
+
+#[cfg(feature = "test_time")]
+impl PacketReceiver for StagedReceiver {
+    fn receive(&mut self) -> Result<Option<&[u8]>, RecvError> {
+        if self.next >= self.available.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let out = self.packets.get(self.next).map(Vec::as_slice);
+        if out.is_some() {
+            self.next += 1;
+        }
+        Ok(out)
+    }
+
+    fn server_addr(&self) -> ServerAddr {
+        dummy_server()
+    }
+}
+
+#[cfg(feature = "test_time")]
+#[test]
+fn wake_past_timeout_reads_disconnecting_despite_stale_packet() {
+    // nydus-gzk: a client that slept past the 30 s timeout must notice
+    // the drop within one loop turn of waking. The heartbeat drained on
+    // the wake turn was sent before the server dropped us; it must not
+    // resurrect the connection for another full timeout of awake time.
+    std::thread::spawn(|| {
+        TestClock::init(0);
+        let sent = Arc::new(AtomicUsize::new(0));
+        let available = Arc::new(AtomicUsize::new(1));
+        let mut client = connected_client_with_receiver(
+            Box::new(CountingSender { sent }),
+            Box::new(StagedReceiver {
+                packets: vec![heartbeat_packet(), heartbeat_packet()],
+                next: 0,
+                available: available.clone(),
+            }),
+        );
+        // Turn 1 in the small hours: the live heartbeat is heard.
+        client.maintain_socket();
+        assert!(!client.is_disconnecting());
+        // The machine sleeps 45 s in one jump; the server times us out
+        // at 30 s and stops sending. The second staged heartbeat is the
+        // stale pre-drop packet buffered across the sleep: it only
+        // becomes receivable on the wake turn.
+        TestClock::advance(45_000);
+        available.store(2, Ordering::SeqCst);
+        client.maintain_socket();
+        assert!(
+            client.is_disconnecting(),
+            "waking past the timeout must read disconnecting on the wake turn, \
+             even though a stale buffered packet drained during it",
+        );
+    })
+    .join()
+    .unwrap();
+}
+
+#[cfg(feature = "test_time")]
+#[test]
+fn wake_within_timeout_stays_connected() {
+    // Negative companion to the wake-drop test: a long turn gap that
+    // stays inside the timeout, with a packet heard late in the
+    // previous turn, must NOT read disconnecting on the next turn.
+    std::thread::spawn(|| {
+        TestClock::init(0);
+        let sent = Arc::new(AtomicUsize::new(0));
+        let available = Arc::new(AtomicUsize::new(1));
+        let mut client = connected_client_with_receiver(
+            Box::new(CountingSender { sent }),
+            Box::new(StagedReceiver {
+                packets: vec![heartbeat_packet(), heartbeat_packet()],
+                next: 0,
+                available: available.clone(),
+            }),
+        );
+        client.maintain_socket();
+        assert!(!client.is_disconnecting());
+        // 29.5 s turn gap: inside the 30 s timeout on both conjuncts.
+        TestClock::advance(29_500);
+        available.store(2, Ordering::SeqCst);
+        client.maintain_socket();
+        assert!(
+            !client.is_disconnecting(),
+            "waking inside the timeout must stay connected",
+        );
+    })
+    .join()
+    .unwrap();
+}
+
 /// A sender that keeps every payload, so keep-alive tests can inspect
 /// what the client actually emitted while silent.
 #[cfg(feature = "test_time")]
