@@ -4,3 +4,6 @@
 # copy under vendor/, never git/rev/tag and never a live out-of-repo path.
 # Refresh by re-archiving the sibling at the new SHA (procedure retired with
 # the last vendor copy, nydus-ffl; no siblings currently pinned).
+# nydus-cis: namako pinned for the namako-gate scenario check (test/npa and
+# test/bevy_npa build against it); pool materialization consumes the pin.
+namako = "becdba2f94a7087aee0c144f265b7653921a7d32"
