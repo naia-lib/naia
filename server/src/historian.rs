@@ -66,7 +66,8 @@ pub struct Historian {
 }
 
 impl Historian {
-    /// Creates a historian that retains at most `max_ticks` snapshots before evicting the oldest.
+    /// Creates a historian that retains snapshots whose age is at most
+    /// `max_ticks` ticks before evicting the oldest.
     #[must_use]
     pub fn new(max_ticks: u16) -> Self {
         Self {
@@ -140,10 +141,14 @@ impl Historian {
         self.snapshots.push_back((tick, tick_snapshot));
 
         // Evict snapshots older than max_ticks relative to the current tick.
-        let max_ticks = u32::from(self.max_ticks);
+        // Age is computed in u16 tick space, so a snapshot recorded just
+        // before a tick wrap reads young, not ~2^32 old. The count cap
+        // bounds the buffer when max_ticks = u16::MAX, where no u16 age
+        // can exceed the limit and the age rule alone never evicts.
+        let max_len = usize::from(self.max_ticks) + 1;
         while let Some(&(oldest_tick, _)) = self.snapshots.front() {
-            let age = u32::from(tick).wrapping_sub(u32::from(oldest_tick));
-            if age > max_ticks {
+            let age = tick.wrapping_sub(oldest_tick);
+            if age > self.max_ticks || self.snapshots.len() > max_len {
                 self.snapshots.pop_front();
             } else {
                 break;
@@ -185,8 +190,14 @@ impl Historian {
             return None;
         }
         let ticks_ago = (time_ago_ms as f32 / tick_duration_ms).round() as u32;
-        // `% 65_536` bounds the remainder below 2^16, so this cast is lossless.
-        let ticks_ago_u16 = (ticks_ago % 65_536) as u16;
+        // A lookback past one full u16 tick epoch has no exact tick to hit;
+        // fall back to the oldest snapshot instead of wrapping the target
+        // onto a recent tick.
+        if ticks_ago > u32::from(u16::MAX) {
+            return self.snapshots.front().map(|(_, s)| s);
+        }
+        // The guard above bounds ticks_ago below 2^16, so this cast is lossless.
+        let ticks_ago_u16 = ticks_ago as u16;
         let target_tick = current_tick.wrapping_sub(ticks_ago_u16);
         // Try exact match first, then fall back to nearest available.
         if let Some(snap) = self.snapshot_at_tick(target_tick) {
@@ -206,5 +217,141 @@ impl Historian {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.snapshots.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use naia_shared::{
+        BigMapKey, ComponentKind, EntityAndGlobalEntityConverter, EntityDoesNotExistError,
+        GlobalEntity, ReplicaDynRefWrapper, ReplicaRefWrapper, ReplicatedComponent, WorldRefType,
+    };
+
+    use super::Historian;
+    use crate::world::global_world_manager::GlobalWorldManager;
+
+    /// Identity converter; never called, the world manager below is empty.
+    struct Converter;
+
+    impl EntityAndGlobalEntityConverter<u64> for Converter {
+        fn global_entity_to_entity(
+            &self,
+            entity: GlobalEntity,
+        ) -> Result<u64, EntityDoesNotExistError> {
+            Ok(entity.to_u64())
+        }
+
+        fn entity_to_global_entity(
+            &self,
+            entity: &u64,
+        ) -> Result<GlobalEntity, EntityDoesNotExistError> {
+            Ok(GlobalEntity::from_u64(*entity))
+        }
+    }
+
+    /// Empty world; never queried, there are no entities to snapshot.
+    struct StubWorld;
+
+    impl WorldRefType<u64> for StubWorld {
+        fn has_entity(&self, _world_entity: &u64) -> bool {
+            false
+        }
+        fn entities(&self) -> Vec<u64> {
+            Vec::new()
+        }
+        fn has_component<R: ReplicatedComponent>(&self, _world_entity: &u64) -> bool {
+            false
+        }
+        fn has_component_of_kind(
+            &self,
+            _world_entity: &u64,
+            _component_kind: ComponentKind,
+        ) -> bool {
+            false
+        }
+        fn component<'a, R: ReplicatedComponent>(
+            &'a self,
+            _entity: &u64,
+        ) -> Option<ReplicaRefWrapper<'a, R>> {
+            None
+        }
+        fn component_of_kind<'a>(
+            &'a self,
+            _entity: &u64,
+            _component_kind: ComponentKind,
+        ) -> Option<ReplicaDynRefWrapper<'a>> {
+            None
+        }
+    }
+
+    #[test]
+    fn snapshots_recorded_across_tick_wrap_survive() {
+        let mut historian = Historian::new(64);
+        let global_world_manager = GlobalWorldManager::new();
+        let converter = Converter;
+        let world = StubWorld;
+
+        // Record 36 ticks up to the u16 wrap, then 11 past it: 47 snapshots,
+        // none older than max_ticks=64, so none may evict.
+        for tick in 65_500u16..=65_535 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+        for tick in 0u16..=10 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+
+        assert_eq!(historian.len(), 47);
+        assert!(historian.snapshot_at_tick(65_500).is_some());
+        assert!(historian.snapshot_at_tick(65_535).is_some());
+        assert!(historian.snapshot_at_tick(0).is_some());
+        assert!(historian.snapshot_at_tick(10).is_some());
+
+        // Advance to tick 100: only snapshots with age <= 64 survive, i.e.
+        // ticks 36..=100 after the wrap; every pre-wrap snapshot is gone.
+        for tick in 11u16..=100 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+        assert_eq!(historian.len(), 65);
+        assert!(historian.snapshot_at_tick(65_535).is_none());
+        assert!(historian.snapshot_at_tick(35).is_none());
+        assert!(historian.snapshot_at_tick(36).is_some());
+        assert!(historian.snapshot_at_tick(100).is_some());
+    }
+
+    #[test]
+    fn max_ticks_u16_max_still_bounds_the_buffer() {
+        // At max_ticks = u16::MAX no u16 age exceeds the limit, so the
+        // count cap is what bounds retention: u16::MAX + 1 snapshots.
+        let mut historian = Historian::new(u16::MAX);
+        let global_world_manager = GlobalWorldManager::new();
+        let converter = Converter;
+        let world = StubWorld;
+
+        for tick in 0u32..70_000 {
+            historian.record_tick(tick as u16, &global_world_manager, &converter, &world);
+        }
+
+        assert_eq!(historian.len(), usize::from(u16::MAX) + 1);
+    }
+
+    #[test]
+    fn time_ago_beyond_one_epoch_falls_back_to_oldest() {
+        let mut historian = Historian::new(64);
+        let global_world_manager = GlobalWorldManager::new();
+        let converter = Converter;
+        let world = StubWorld;
+
+        for tick in 90u16..=120 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+
+        // 65556 ticks ago at 10 ms/tick: one full epoch plus 20. The wrapped
+        // target (tick 100) exists in the buffer, but the documented
+        // fallback for an out-of-range lookback is the oldest snapshot.
+        let oldest = historian.snapshot_at_tick(90);
+        let wrapped_target = historian.snapshot_at_tick(100);
+        let result = historian.snapshot_at_time_ago_ms(655_560, 120, 10.0);
+        assert!(std::ptr::eq(result.unwrap(), oldest.unwrap()));
+        assert!(!std::ptr::eq(result.unwrap(), wrapped_target.unwrap()));
     }
 }
