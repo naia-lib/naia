@@ -244,7 +244,7 @@ impl LocalWorldManager {
             receiver: ReliableReceiver::new(),
 
             host: HostWorldManager::new(host_type, user_key),
-            remote: RemoteWorldManager::new(host_type),
+            remote: RemoteWorldManager::new(host_type, user_key),
             updater: EntityUpdateManager::new(address, global_world_manager),
             retransmit: RetransmitLedger::new(),
 
@@ -1033,6 +1033,7 @@ impl LocalWorldManager {
         &mut self,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
     ) -> Vec<(Tick, E, R)>
     where
         E: Copy + Eq + Hash + Send + Sync,
@@ -1079,6 +1080,11 @@ impl LocalWorldManager {
             // paused set can. Its updates are ignored -- dropping is safe
             // because `resume_entity` re-sends the accumulated state.
             if self.paused_entities.contains(&global_entity) {
+                continue;
+            }
+            // Contract entity-ownership-03: refused writes drop here too,
+            // so the early drain cannot bypass the full-apply check.
+            if !write_checker(global_entity) {
                 continue;
             }
             let Ok(world_entity) = world_converter.global_entity_to_entity(global_entity) else {

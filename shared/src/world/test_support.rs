@@ -73,6 +73,9 @@ pub struct TestGwm {
     /// Entities `entity_can_relate_to_user` must refuse. Empty by default, so
     /// the manager stays permissive unless a test opts into the refusal.
     unrelatable: RwLock<HashSet<GlobalEntity>>,
+    /// Entities whose received updates `client_write_accepted` must refuse.
+    /// Empty by default, so updates are accepted unless a test opts in.
+    writes_denied: RwLock<HashSet<GlobalEntity>>,
 }
 
 impl TestGwm {
@@ -89,6 +92,7 @@ impl TestGwm {
             declared_kinds: RwLock::new(HashMap::new()),
             has_global_dirty: true,
             unrelatable: RwLock::new(HashSet::new()),
+            writes_denied: RwLock::new(HashSet::new()),
         }
     }
 
@@ -122,6 +126,13 @@ impl TestGwm {
         self.unrelatable.write().unwrap().insert(entity);
     }
 
+    /// Makes `client_write_accepted` refuse `entity`, which is how a server
+    /// presents an entity the sending user may not write (contract
+    /// entity-ownership-03).
+    pub fn deny_write(&self, entity: GlobalEntity) {
+        self.writes_denied.write().unwrap().insert(entity);
+    }
+
     /// Declares the component kinds `component_kinds` should report for
     /// `entity`, which is what the authority-grant path iterates over.
     pub fn declare_kinds(&self, entity: GlobalEntity, kinds: Vec<ComponentKind>) {
@@ -141,6 +152,9 @@ impl GlobalWorldManagerType for TestGwm {
     }
     fn entity_can_relate_to_user(&self, entity: GlobalEntity, _: &u64) -> bool {
         !self.unrelatable.read().unwrap().contains(&entity)
+    }
+    fn client_write_accepted(&self, _: u64, entity: GlobalEntity) -> bool {
+        !self.writes_denied.read().unwrap().contains(&entity)
     }
     fn new_mut_channel(&self, diff_mask_length: u8) -> Arc<RwLock<dyn MutChannelType>> {
         Arc::new(RwLock::new(TestMutChannel {

@@ -29,6 +29,12 @@ pub struct ServerAuthHandler {
     host_auth_handler: HostAuthHandler,
     entity_auth_map: HashMap<GlobalEntity, AuthOwner>,
     user_to_entity_map: HashMap<UserKey, HashSet<GlobalEntity>>,
+    /// Most recent displaced client holder per entity. A write sent by
+    /// that user while it held authority can still be in flight when the
+    /// authority moves (the client learns of revocation asynchronously);
+    /// the write authority check accepts it while no other client holds
+    /// the entity (see `user_last_holder`).
+    last_holder_map: HashMap<GlobalEntity, UserKey>,
 }
 
 impl ServerAuthHandler {
@@ -37,6 +43,7 @@ impl ServerAuthHandler {
             host_auth_handler: HostAuthHandler::new(),
             entity_auth_map: HashMap::new(),
             user_to_entity_map: HashMap::new(),
+            last_holder_map: HashMap::new(),
         }
     }
 
@@ -53,6 +60,7 @@ impl ServerAuthHandler {
     pub fn deregister_entity(&mut self, entity: GlobalEntity) {
         self.host_auth_handler.deregister_entity(entity);
         self.entity_auth_map.remove(&entity);
+        self.last_holder_map.remove(&entity);
     }
 
     pub(crate) fn authority_status(&self, entity: GlobalEntity) -> Option<EntityAuthStatus> {
@@ -200,6 +208,7 @@ impl ServerAuthHandler {
         }
 
         if let AuthOwner::Client(user_key) = owner {
+            self.last_holder_map.insert(entity, user_key);
             let mut remove_user = false;
             if let Some(entities) = self.user_to_entity_map.get_mut(&user_key) {
                 entities.remove(&entity);
@@ -231,5 +240,23 @@ impl ServerAuthHandler {
         self.entity_auth_map
             .get(&entity)
             .is_some_and(|owner| *owner == AuthOwner::Client(user_key))
+    }
+
+    /// True when `user_key` is the most recently displaced holder of
+    /// `entity` and no other client currently holds it. A write that
+    /// user sent while holding authority may still be in flight across
+    /// the revocation; the delegation contracts accept such in-flight
+    /// writes. Once another client holds the entity, the displaced
+    /// holder is fully cut off.
+    pub(crate) fn user_last_holder(&self, user_key: UserKey, entity: GlobalEntity) -> bool {
+        let displaced = self
+            .last_holder_map
+            .get(&entity)
+            .is_some_and(|last| *last == user_key);
+        let held_by_other = matches!(
+            self.entity_auth_map.get(&entity),
+            Some(AuthOwner::Client(holder)) if *holder != user_key
+        );
+        displaced && !held_by_other
     }
 }

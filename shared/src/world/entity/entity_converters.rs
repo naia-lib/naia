@@ -55,6 +55,15 @@ pub trait GlobalWorldManagerType: InScopeEntities<GlobalEntity> {
     fn global_dirty_bitset(&self) -> Option<Arc<GlobalDirtyBitset>> {
         None
     }
+    /// Returns `true` if component updates received from `user_key` for
+    /// `global_entity` may be applied to the world. The server overrides
+    /// this to refuse writes to server-owned entities the user does not
+    /// own or hold delegation authority for (contract
+    /// entity-ownership-03); the default accepts, which is the correct
+    /// posture for client-side managers receiving server writes.
+    fn client_write_accepted(&self, _user_key: u64, _global_entity: GlobalEntity) -> bool {
+        true
+    }
 }
 
 /// Bidirectional conversion between a world-type entity `E` and a `GlobalEntity`.

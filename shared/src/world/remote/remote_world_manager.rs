@@ -42,6 +42,10 @@ pub struct RemoteWorldManager {
     // incoming messages
     incoming_events: Vec<(Option<MessageIndex>, EntityEvent)>,
     waitlist: RemoteWorldWaitlist,
+    // The connected user's key on this connection (0 on connections with no
+    // user); the server consults it when deciding whether a received
+    // update may be applied (contract entity-ownership-03).
+    user_key: u64,
     // outgoing messages
 }
 
@@ -57,12 +61,13 @@ struct InsertParams<'w, 'c, E, W> {
     world_entity: &'w E,
     component: Box<dyn Replicate>,
     component_kind: ComponentKind,
+    write_checker: &'w dyn Fn(GlobalEntity) -> bool,
 }
 
 impl RemoteWorldManager {
     /// Creates a `RemoteWorldManager` for the given `host_type` side of a connection.
     #[must_use]
-    pub fn new(host_type: HostType) -> Self {
+    pub fn new(host_type: HostType, user_key: u64) -> Self {
         let delegated_world_opt = if host_type == HostType::Client {
             Some(HashSet::new())
         } else {
@@ -73,6 +78,7 @@ impl RemoteWorldManager {
             authed_entities_opt: delegated_world_opt,
             incoming_events: Vec::new(),
             waitlist: RemoteWorldWaitlist::new(),
+            user_key,
         }
     }
 
@@ -266,11 +272,16 @@ impl RemoteWorldManager {
             incoming_messages,
         );
 
+        let user_key = self.user_key;
+        let write_checker = |global_entity: GlobalEntity| {
+            global_world_manager.client_write_accepted(user_key, global_entity)
+        };
         self.process_updates(
             local_entity_map.entity_converter(),
             spawner.to_converter(),
             component_kinds,
             world,
+            &write_checker,
             now,
             incoming_updates,
         );
@@ -279,6 +290,7 @@ impl RemoteWorldManager {
             global_world_manager,
             local_entity_map,
             world,
+            &write_checker,
             now,
             incoming_components,
             incoming_messages,
@@ -297,6 +309,7 @@ impl RemoteWorldManager {
         global_world_manager: &dyn GlobalWorldManagerType,
         local_entity_map: &mut LocalEntityMap,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
         incoming_components: &mut Vec<(Tick, OwnedLocalEntity, ComponentKind, Box<dyn Replicate>)>,
         incoming_messages: Vec<(MessageIndex, Tick, EntityMessage<RemoteEntity>)>,
@@ -306,6 +319,7 @@ impl RemoteWorldManager {
             global_world_manager,
             local_entity_map,
             world,
+            write_checker,
             incoming_components,
             incoming_messages,
         );
@@ -314,6 +328,7 @@ impl RemoteWorldManager {
             local_entity_map.entity_converter(),
             world_converter,
             world,
+            write_checker,
             now,
         );
     }
@@ -324,12 +339,17 @@ impl RemoteWorldManager {
         clippy::expect_used,
         reason = "global_entity/world_entity lookups below are reached only after their remote_entity is confirmed present in local_entity_map; a miss is a bookkeeping bug linking local_entity_map to the spawner's reverse map"
     )]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the write checker joins the independently borrowed transport state this step already carries"
+    )]
     fn process_ready_messages<E: Copy + Eq + Hash + Send + Sync, W: WorldMutType<E>>(
         &mut self,
         spawner: &mut dyn GlobalEntitySpawner<E>,
         global_world_manager: &dyn GlobalWorldManagerType,
         local_entity_map: &mut LocalEntityMap,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         incoming_components: &mut Vec<(Tick, OwnedLocalEntity, ComponentKind, Box<dyn Replicate>)>,
         incoming_messages: Vec<(MessageIndex, Tick, EntityMessage<RemoteEntity>)>,
     ) {
@@ -389,6 +409,11 @@ impl RemoteWorldManager {
                         "global_entity resolved from a known remote entity must have a live spawner entity",
                     );
 
+                    // Contract entity-ownership-03: refuse before any
+                    // component removal or world despawn is applied.
+                    if !write_checker(global_entity) {
+                        continue;
+                    }
                     if let Some(component_kinds) =
                         global_world_manager.component_kinds(global_entity)
                     {
@@ -401,6 +426,7 @@ impl RemoteWorldManager {
                                 remote_entity,
                                 &world_entity,
                                 component_kind,
+                                write_checker,
                             );
                         }
                     }
@@ -457,6 +483,7 @@ impl RemoteWorldManager {
                             world_entity: &world_entity,
                             component,
                             component_kind,
+                            write_checker,
                         });
                     } else {
                         // entity may have despawned on disconnect or something similar?
@@ -489,6 +516,7 @@ impl RemoteWorldManager {
                         remote_entity,
                         &world_entity,
                         component_kind,
+                        write_checker,
                     );
                 }
                 EntityMessage::Noop => {
@@ -529,6 +557,7 @@ impl RemoteWorldManager {
             world_entity,
             component,
             component_kind,
+            write_checker,
         } = params;
         if let Some(remote_entity_set) = component.relations_waiting() {
             self.waitlist.waitlist_queue_entity(
@@ -550,6 +579,7 @@ impl RemoteWorldManager {
                 world_entity,
                 component,
                 component_kind,
+                write_checker,
             });
         }
     }
@@ -571,6 +601,7 @@ impl RemoteWorldManager {
             world_entity,
             component,
             component_kind,
+            write_checker,
         } = params;
         // let name = component.name();
         // info!(
@@ -578,11 +609,16 @@ impl RemoteWorldManager {
         //     &name, global_entity
         // );
 
-        world.insert_boxed_component(world_entity, component);
-
         let global_entity = converter
             .remote_entity_to_global_entity(entity)
             .expect("entity is already known-mapped by every caller of finish_insert");
+
+        // Contract entity-ownership-03: refuse the insert before any world
+        // mutation when the sender may not write this entity.
+        if !write_checker(global_entity) {
+            return;
+        }
+        world.insert_boxed_component(world_entity, component);
 
         self.incoming_events.push((
             Some(command_id),
@@ -605,19 +641,27 @@ impl RemoteWorldManager {
         entity: RemoteEntity,
         world_entity: &E,
         component_kind: ComponentKind,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
     ) {
+        // Contract entity-ownership-03: refuse before any world mutation
+        // when the sender may not write this entity. Unresolvable entities
+        // keep the previous silent-skip behavior.
+        let Ok(global_entity) = converter.remote_entity_to_global_entity(entity) else {
+            return;
+        };
+        if !write_checker(global_entity) {
+            return;
+        }
         if self.waitlist.process_remove(entity, component_kind) {
             return;
         }
         // Remove from world
         if let Some(component) = world.remove_component_of_kind(world_entity, component_kind) {
             // Send out event
-            if let Ok(global_entity) = converter.remote_entity_to_global_entity(entity) {
-                self.incoming_events.push((
-                    command_id,
-                    EntityEvent::RemoveComponent(tick, global_entity, component),
-                ));
-            }
+            self.incoming_events.push((
+                command_id,
+                EntityEvent::RemoveComponent(tick, global_entity, component),
+            ));
         }
     }
 
@@ -626,6 +670,7 @@ impl RemoteWorldManager {
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
     ) {
         for (command_id, tick, entity, component_kind, component) in
@@ -651,16 +696,22 @@ impl RemoteWorldManager {
                 world_entity: &world_entity,
                 component,
                 component_kind,
+                write_checker,
             });
         }
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the write checker joins the independently borrowed transport state this step already carries"
+    )]
     fn process_updates<E: Copy + Eq + Hash + Send + Sync, W: WorldMutType<E>>(
         &mut self,
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         component_kinds: &ComponentKinds,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
         incoming_updates: Vec<(Tick, OwnedLocalEntity, PendingComponentUpdate)>,
     ) {
@@ -669,10 +720,17 @@ impl RemoteWorldManager {
             world_converter,
             component_kinds,
             world,
+            write_checker,
             incoming_updates,
         );
-        self.process_waitlist_updates(local_converter, world_converter, world, now);
-        self.process_self_waitlist_updates(local_converter, world_converter, world, now);
+        self.process_waitlist_updates(local_converter, world_converter, world, write_checker, now);
+        self.process_self_waitlist_updates(
+            local_converter,
+            world_converter,
+            world,
+            write_checker,
+            now,
+        );
     }
 
     /// Process component updates from raw bits for a given entity
@@ -686,6 +744,7 @@ impl RemoteWorldManager {
         world_converter: &dyn EntityAndGlobalEntityConverter<WE>,
         component_kinds: &ComponentKinds,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         incoming_updates: Vec<(Tick, OwnedLocalEntity, PendingComponentUpdate)>,
     ) {
         for (tick, local_entity, component_kind) in self.waitlist.process_ready_updates(
@@ -694,6 +753,7 @@ impl RemoteWorldManager {
             world_converter,
             component_kinds,
             world,
+            write_checker,
             incoming_updates,
         ) {
             let global_entity = local_converter
@@ -715,12 +775,16 @@ impl RemoteWorldManager {
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
     ) {
-        for (tick, remote_entity, component_kind) in
-            self.waitlist
-                .process_waitlist_updates(local_converter, world_converter, world, now)
-        {
+        for (tick, remote_entity, component_kind) in self.waitlist.process_waitlist_updates(
+            local_converter,
+            world_converter,
+            world,
+            write_checker,
+            now,
+        ) {
             let global_entity = local_converter
                 .remote_entity_to_global_entity(remote_entity)
                 .expect("remote_entity came from this same converter via self.waitlist.process_waitlist_updates");
@@ -743,12 +807,14 @@ impl RemoteWorldManager {
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
     ) {
         for (tick, remote_entity, component_kind) in self.waitlist.process_self_waitlist_updates(
             local_converter,
             world_converter,
             world,
+            write_checker,
             now,
         ) {
             let global_entity = local_converter
@@ -888,7 +954,7 @@ mod remote_world_manager_tests {
         fn new(host_type: HostType) -> Self {
             let kinds = kinds();
             Self {
-                manager: RemoteWorldManager::new(host_type),
+                manager: RemoteWorldManager::new(host_type, 1),
                 spawner: TestSpawner::new(),
                 gwm: TestGwm::new(&kinds),
                 map: LocalEntityMap::new(host_type),
@@ -961,6 +1027,7 @@ mod remote_world_manager_tests {
                 &self.gwm,
                 &mut self.map,
                 &mut self.world,
+                &|_| true,
                 &mut Vec::new(),
                 indexed,
             );

@@ -2791,6 +2791,21 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                     }
                 }
                 EntityEvent::Despawn(tick, global_entity) => {
+                    // Contract entity-ownership-03: a client may despawn only
+                    // its own client-owned entities, or a delegated entity
+                    // while it holds authority. Anything else is refused
+                    // before any server record is touched.
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing Despawn from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map
@@ -2823,6 +2838,20 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                     deferred_events.push(EntityEvent::Despawn(tick, global_entity));
                 }
                 EntityEvent::InsertComponent(_, global_entity, component_kind) => {
+                    // Contract entity-ownership-03: same write-authority
+                    // gate as Despawn — component inserts are replicated
+                    // writes.
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing InsertComponent from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map
@@ -2882,6 +2911,19 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                     }
                 }
                 EntityEvent::RemoveComponent(_, global_entity, component) => {
+                    // Contract entity-ownership-03: same write-authority
+                    // gate as Despawn.
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing RemoveComponent from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let component_kind = component.kind();
                     let world_entity = self
                         .shared
@@ -2914,6 +2956,20 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                     }
                 }
                 EntityEvent::UpdateComponent(_tick, global_entity, component_kind) => {
+                    // Defense in depth: the shared apply already dropped
+                    // refused writes, so no event should arrive here for
+                    // them; suppress the notification if one does.
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing UpdateComponent notification from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map
@@ -2937,6 +2993,20 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
         for response_event in deferred_events {
             match response_event {
                 EntityEvent::Publish(_, global_entity) => {
+                    // Same write-authority gate as the loop1 lifecycle arms:
+                    // only the owning client publishes its own entity
+                    // (entity-ownership-03 surface).
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing Publish from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map
@@ -2958,6 +3028,17 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                     // Authority/SetAuthority only applies to delegated (server-owned) entities.
                 }
                 EntityEvent::Unpublish(_, global_entity) => {
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing Unpublish from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map
@@ -2975,6 +3056,21 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                 }
                 #[cfg(feature = "entity_delegation")]
                 EntityEvent::EnableDelegation(global_entity) => {
+                    // Only the owning client (or a current authority holder
+                    // re-confirming) may enable delegation over the wire;
+                    // server-originated delegation uses the public API and
+                    // never arrives as a client event.
+                    if !self
+                        .shared
+                        .global_world_manager
+                        .read()
+                        .user_may_write_entity(user_key, global_entity)
+                    {
+                        warn!(
+                            "refusing EnableDelegation from user {user_key:?} for entity {global_entity:?} without write authority (entity-ownership-03)"
+                        );
+                        continue;
+                    }
                     let world_entity = self
                         .shared
                         .global_entity_map

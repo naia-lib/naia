@@ -492,6 +492,38 @@ impl GlobalWorldManager {
             .user_is_authority_holder(user_key, global_entity)
     }
 
+    /// Whether component updates (and lifecycle writes) received from
+    /// `user_key` for `global_entity` may be applied server-side
+    /// (contract entity-ownership-03): the entity's owning client may
+    /// write its own client-owned entities; a server-owned entity accepts
+    /// client writes only when delegated and the user currently (or, for
+    /// a write still in flight across a revocation, most recently) holds
+    /// authority — while another client holds it, only that client may
+    /// write. Unknown entities answer `true` so pre-record buffering
+    /// (entity-replication-06) is preserved — the apply sites re-check
+    /// once the entity resolves, and an unrecorded entity has no world
+    /// entity to apply into.
+    pub(crate) fn user_may_write_entity(
+        &self,
+        user_key: UserKey,
+        global_entity: GlobalEntity,
+    ) -> bool {
+        let Some(record) = self.entity_records.get(&global_entity) else {
+            return true;
+        };
+        match record.owner {
+            EntityOwner::Client(owner)
+            | EntityOwner::ClientWaiting(owner)
+            | EntityOwner::ClientPublic(owner) => owner == user_key,
+            EntityOwner::Server => {
+                self.entity_is_delegated(global_entity)
+                    && (self.user_is_authority_holder(user_key, global_entity)
+                        || self.auth_handler.user_last_holder(user_key, global_entity))
+            }
+            EntityOwner::Local => false,
+        }
+    }
+
     /// True iff some user (or the server) currently holds authority on
     /// `global_entity`. Used by scope-re-entry fan-out to decide whether
     /// the freshly-included client should observe Denied (holder exists)
@@ -610,6 +642,10 @@ impl GlobalWorldManagerType for GlobalWorldManager {
     fn global_dirty_bitset(&self) -> Option<Arc<GlobalDirtyBitset>> {
         self.global_dirty.clone()
     }
+
+    fn client_write_accepted(&self, user_key: u64, global_entity: GlobalEntity) -> bool {
+        self.user_may_write_entity(UserKey::from_u64(user_key), global_entity)
+    }
 }
 
 impl InScopeEntities<GlobalEntity> for GlobalWorldManager {
@@ -642,5 +678,126 @@ impl GlobalWorldManager {
             .read()
             .expect("GlobalDiffHandler lock poisoned")
             .receiver_count_by_kind()
+    }
+}
+
+#[cfg(test)]
+mod write_authority_tests {
+    //! Contract entity-ownership-03.t1 predicate coverage: which received
+    //! client writes the server may apply, per ownership/delegation state.
+    use super::*;
+
+    fn user(id: u64) -> UserKey {
+        UserKey::from_u64(id)
+    }
+
+    fn entity(id: u64) -> GlobalEntity {
+        GlobalEntity::from_u64(id)
+    }
+
+    fn gwm_with_diff_capacity() -> GlobalWorldManager {
+        let mut gwm = GlobalWorldManager::new();
+        gwm.init_protocol_kind_count(1);
+        gwm
+    }
+
+    #[test]
+    fn server_owned_non_delegated_refuses_every_client_write() {
+        let mut gwm = gwm_with_diff_capacity();
+        let e = entity(1);
+        gwm.insert_entity_record(e, EntityOwner::Server);
+        assert!(!gwm.user_may_write_entity(user(1), e));
+        assert!(!gwm.user_may_write_entity(user(2), e));
+    }
+
+    #[test]
+    fn server_owned_delegated_accepts_only_the_current_holder() {
+        let mut gwm = gwm_with_diff_capacity();
+        let e = entity(2);
+        gwm.insert_entity_record(e, EntityOwner::Server);
+        gwm.entity_enable_delegation(e);
+        assert!(
+            !gwm.user_may_write_entity(user(1), e),
+            "delegated but unheld must refuse"
+        );
+
+        gwm.auth_handler
+            .client_request_authority(e, &AuthOwner::Client(user(1)))
+            .expect("first requester takes Available authority");
+        assert!(gwm.user_may_write_entity(user(1), e), "holder may write");
+        assert!(
+            !gwm.user_may_write_entity(user(2), e),
+            "another user must not write while user 1 holds authority"
+        );
+    }
+
+    #[test]
+    fn displaced_holder_may_write_until_another_client_holds() {
+        let mut gwm = gwm_with_diff_capacity();
+        let e = entity(5);
+        gwm.insert_entity_record(e, EntityOwner::Server);
+        gwm.entity_enable_delegation(e);
+        gwm.auth_handler
+            .client_request_authority(e, &AuthOwner::Client(user(1)))
+            .expect("first requester takes Available authority");
+
+        // Server takes authority back: user 1's write sent while it held
+        // authority may still be in flight, so it is accepted; user 2,
+        // who never held, is refused.
+        gwm.auth_handler
+            .server_take_authority(e)
+            .expect("server take succeeds");
+        assert!(
+            gwm.user_may_write_entity(user(1), e),
+            "in-flight write from the displaced holder is accepted"
+        );
+        assert!(
+            !gwm.user_may_write_entity(user(2), e),
+            "a user who never held must not write"
+        );
+
+        // Once another client holds authority, the displaced holder is
+        // fully cut off.
+        gwm.auth_handler
+            .server_give_authority_to_client(e, user(2))
+            .expect("server grant succeeds");
+        assert!(
+            !gwm.user_may_write_entity(user(1), e),
+            "displaced holder must not write while user 2 holds"
+        );
+        assert!(
+            gwm.user_may_write_entity(user(2), e),
+            "new holder may write"
+        );
+    }
+
+    #[test]
+    fn client_owned_accepts_only_the_owning_user() {
+        let mut gwm = gwm_with_diff_capacity();
+        let private_e = entity(3);
+        gwm.insert_entity_record(private_e, EntityOwner::Client(user(1)));
+        let public_e = entity(4);
+        // ClientPublic records are inserted through the static-record path in
+        // production; here the record map is populated the same way the
+        // predicate reads it.
+        gwm.entity_records.insert(
+            public_e,
+            GlobalEntityRecord::new(EntityOwner::Client(user(1))),
+        );
+        gwm.entity_records.get_mut(&public_e).unwrap().owner = EntityOwner::ClientPublic(user(1));
+
+        for e in [private_e, public_e] {
+            assert!(gwm.user_may_write_entity(user(1), e), "owner may write");
+            assert!(
+                !gwm.user_may_write_entity(user(2), e),
+                "non-owner must not write"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_entity_is_accepted_for_pre_record_buffering() {
+        let gwm = GlobalWorldManager::new();
+        assert!(gwm.user_may_write_entity(user(1), entity(99)));
     }
 }

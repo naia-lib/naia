@@ -2094,16 +2094,27 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         let Self {
             server_connection,
             global_entity_map,
+            global_world_manager,
             ..
         } = self;
         let Some(connection) = server_connection.as_mut() else {
             return Vec::new();
         };
+        // The client manager carries no user key (0); its
+        // `client_write_accepted` is the default-accept impl, so server
+        // writes apply exactly as before.
+        let write_checker = |global_entity: GlobalEntity| {
+            global_world_manager.client_write_accepted(0, global_entity)
+        };
         connection
             .base
             .send
             .world_manager
-            .take_received_updates_of_kind::<E, W, R>(&*global_entity_map, &mut world)
+            .take_received_updates_of_kind::<E, W, R>(
+                &*global_entity_map,
+                &mut world,
+                &write_checker,
+            )
     }
 
     /// Takes ready messages of type `M` on channel `C` after packet decode
