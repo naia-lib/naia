@@ -1019,6 +1019,19 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
             // User already disconnected, this is fine (disconnect packets may arrive multiple times)
             return;
         };
+        // Identity guard (nydus-ggs): if a fresh session has finalized at
+        // this user's address, the connection there is not this user's to
+        // mark. Marking it would zombie the fresh session (the flag is
+        // the disconnect dedupe) and queue a second delete for this key.
+        let still_owned = self
+            .recv
+            .state
+            .recv_user_connections
+            .get(&user.address())
+            .is_some_and(|conn| conn.user_key == user_key);
+        if !still_owned {
+            return;
+        }
         let Some(recv_conn) = self
             .recv
             .state
@@ -1055,11 +1068,21 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
         // 4-E.2e: send-side removal routes through the SendStateUpdate
         // queue so the coordinator never reaches into the send-side
         // map; drained inline below for same-cycle visibility.
-        self.recv.state.recv_user_connections.remove(&user_addr);
-        self.shared
-            .pending_send_state_updates
-            .lock()
-            .push(crate::server::SendStateUpdate::ConnectionRemoved(user_addr));
+        // Identity guard (nydus-ggs): a fresh session may have finalized
+        // at this address since the disconnect was queued. Remove the
+        // recv half only when it still belongs to the disconnecting user.
+        let recv_owned = self
+            .recv
+            .state
+            .recv_user_connections
+            .get(&user_addr)
+            .is_some_and(|conn| conn.user_key == user_key);
+        if recv_owned {
+            self.recv.state.recv_user_connections.remove(&user_addr);
+        }
+        self.shared.pending_send_state_updates.lock().push(
+            crate::server::SendStateUpdate::ConnectionRemoved(user_addr, user_key),
+        );
         self.commit_pending_send_state_updates();
 
         // Drop this user's entire per-user priority layer so entries never
@@ -1086,8 +1109,27 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
 
         // remove from bandwidth monitor
         if self.send.state.send_io.bandwidth_monitor_enabled() {
-            self.recv.state.recv_io.deregister_client(&user.address());
-            self.send.state.send_io.deregister_client(&user.address());
+            // Identity guard (nydus-ggs): skip deregistration when the
+            // entry at this address now belongs to a fresh session.
+            let addr = user.address();
+            let recv_still_owned = self
+                .recv
+                .state
+                .recv_user_connections
+                .get(&addr)
+                .is_none_or(|conn| conn.user_key == user_key);
+            if recv_still_owned {
+                self.recv.state.recv_io.deregister_client(&addr);
+            }
+            let send_still_owned = self
+                .send
+                .state
+                .send_user_connections
+                .get(&addr)
+                .is_none_or(|conn| conn.user_key == user_key);
+            if send_still_owned {
+                self.send.state.send_io.deregister_client(&addr);
+            }
         }
 
         self.sim_handle
@@ -1119,6 +1161,13 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
         else {
             panic!("Attempting to despawn entities on a nonexistent connection");
         };
+
+        // Identity guard (nydus-ggs): the connection at this address is a
+        // fresh session's; despawning through it would tear down the
+        // fresh user's replicated entities under the old disconnect.
+        if send_conn.user_key != user_key {
+            return;
+        }
 
         let remote_global_entities = send_conn.base.world_manager.remote_entities();
         let entity_events = {

@@ -566,8 +566,20 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                         .send_user_connections
                         .insert(addr, *send_conn);
                 }
-                SendStateUpdate::ConnectionRemoved(addr) => {
-                    self.send.state.send_user_connections.remove(&addr);
+                SendStateUpdate::ConnectionRemoved(addr, user_key) => {
+                    // Identity guard (nydus-ggs): a fresh session may
+                    // have finalized at this address since the removal
+                    // was queued; drop the send half only when it still
+                    // belongs to the disconnecting user.
+                    let owned = self
+                        .send
+                        .state
+                        .send_user_connections
+                        .get(&addr)
+                        .is_some_and(|conn| conn.user_key == user_key);
+                    if owned {
+                        self.send.state.send_user_connections.remove(&addr);
+                    }
                 }
             }
         }
@@ -4116,5 +4128,160 @@ mod forbidden_entity_event_tests {
                 RemoteEntity::new(7),
             )],
         );
+    }
+
+    /// nydus-ggs: a timeout disconnect queued for the old session must not
+    /// delete the fresh same-address session that finalized before the
+    /// drain. Pre-cure `user_delete` removed the recv entry by address and
+    /// queued an address-only send removal, killing both fresh halves.
+    #[test]
+    fn timeout_then_reconnect_same_address_drain_preserves_fresh_session() {
+        use crate::events::world_events::DisconnectEvent;
+        use crate::server::SendStateUpdate;
+
+        // Zero disconnection timeouts: under the frozen `test_time` clock
+        // both timers then ring deterministically (see the nydus-4pu test
+        // in recv_state.rs).
+        let mut config = ServerConfig::default();
+        config.connection.disconnection_timeout_duration = Duration::ZERO;
+        let mut server = InternalWorldServer::<u64>::new(config, Protocol::builder().build());
+        let address: SocketAddr = "127.0.0.1:9999".parse().unwrap();
+        let old_key = UserKey::from_u64(77);
+        let fresh_key = UserKey::from_u64(78);
+
+        let pair = |server: &InternalWorldServer<u64>, key: UserKey| {
+            let cfg = &server.shared.server_config;
+            let gwm = server.shared.global_world_manager.read();
+            new_connection_pair(
+                &cfg.connection,
+                &cfg.ping,
+                &address,
+                key,
+                &server.shared.channel_kinds,
+                &gwm,
+                cfg.max_replicated_entities as usize,
+            )
+        };
+
+        // Old session: both halves live, user row present, recv timer rung.
+        let (mut old_recv, old_send) = pair(&server, old_key);
+        old_recv.timeout_timer.ring_manual();
+        server
+            .recv
+            .state
+            .recv_user_connections
+            .insert(address, old_recv);
+        server
+            .shared
+            .pending_send_state_updates
+            .lock()
+            .push(SendStateUpdate::ConnectionAdded(
+                address,
+                Box::new(old_send),
+            ));
+        server
+            .sim_handle
+            .state
+            .user_store
+            .insert(old_key, WorldUser::new(address));
+
+        // The timeout scan queues the old session's disconnect...
+        server.recv.state.timeout_timer.ring_manual();
+        server.recv.state.handle_disconnects();
+        assert_eq!(
+            server.recv.state.outstanding_disconnects.len(),
+            1,
+            "timeout scan must queue exactly one disconnect, got: {:?}",
+            server.recv.state.outstanding_disconnects
+        );
+
+        // ...but the same address reconnects (fresh session) before the drain.
+        let (fresh_recv, fresh_send) = pair(&server, fresh_key);
+        server
+            .recv
+            .state
+            .recv_user_connections
+            .insert(address, fresh_recv);
+        server
+            .shared
+            .pending_send_state_updates
+            .lock()
+            .push(SendStateUpdate::ConnectionAdded(
+                address,
+                Box::new(fresh_send),
+            ));
+        server
+            .sim_handle
+            .state
+            .user_store
+            .insert(fresh_key, WorldUser::new(address));
+        server.commit_pending_send_state_updates();
+
+        // A late kick addressed to the OLD user must not mark or queue
+        // against the fresh connection (the flag is the disconnect
+        // dedupe; marking the fresh conn would zombie it and queue a
+        // second delete for the old key).
+        server.user_queue_disconnect(old_key, DisconnectReason::Kicked);
+        assert_eq!(
+            server.recv.state.outstanding_disconnects.len(),
+            1,
+            "late kick for the old user must not queue a second disconnect, got: {:?}",
+            server.recv.state.outstanding_disconnects
+        );
+        assert!(
+            !server
+                .recv
+                .state
+                .recv_user_connections
+                .get(&address)
+                .expect("fresh recv half present")
+                .manual_disconnect,
+            "fresh conn must not be marked manual_disconnect by the old user's kick"
+        );
+
+        // Drain exactly as `process_disconnects` does.
+        let outstanding = std::mem::take(&mut server.recv.state.outstanding_disconnects);
+        for (key, reason) in outstanding {
+            server.user_disconnect(key, reason, &mut StubWorld);
+        }
+        server.commit_pending_send_state_updates();
+
+        // Exactly one disconnect, for the old session.
+        let mut events = server.take_world_events();
+        let disconnects: Vec<_> = events.read::<DisconnectEvent>().collect();
+        assert_eq!(disconnects.len(), 1, "got: {disconnects:?}");
+        assert_eq!(disconnects[0].0, old_key);
+        assert_eq!(disconnects[0].1, address);
+        assert!(
+            matches!(disconnects[0].2, DisconnectReason::TimedOut),
+            "the one disconnect must be the old session's timeout, got: {:?}",
+            disconnects[0].2
+        );
+
+        // Old user row gone, fresh user row intact.
+        assert!(
+            !server.sim_handle.state.user_store.contains(old_key),
+            "old user row must be deleted by the drain"
+        );
+        assert!(
+            server.sim_handle.state.user_store.contains(fresh_key),
+            "fresh user row must survive the old session's drain"
+        );
+
+        // Fresh halves intact.
+        let recv_conn = server
+            .recv
+            .state
+            .recv_user_connections
+            .get(&address)
+            .expect("fresh recv half must survive the old session's drain");
+        assert_eq!(recv_conn.user_key, fresh_key);
+        let send_conn = server
+            .send
+            .state
+            .send_user_connections
+            .get(&address)
+            .expect("fresh send half must survive the old session's drain");
+        assert_eq!(send_conn.user_key, fresh_key);
     }
 }

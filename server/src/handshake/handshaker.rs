@@ -95,12 +95,18 @@ impl Handshaker for HandshakeManager {
         self.unidentified_addresses
             .retain(|_, pending_key| *pending_key != user_key);
         if let Some(address) = address_opt {
-            self.authenticated_and_identified_users.remove(&address);
-            self.ping_counts.remove(&address);
-            #[cfg(feature = "transport_udp")]
-            {
-                self.been_handshaked_users.remove(&address);
-                self.address_to_timestamp_map.remove(&address);
+            // Identity guard (nydus-ggs): a fresh session may have
+            // identified at this address since the disconnect was
+            // queued; drop per-address state only when it still names
+            // the disconnecting user.
+            if self.authenticated_and_identified_users.get(&address) == Some(&user_key) {
+                self.authenticated_and_identified_users.remove(&address);
+                self.ping_counts.remove(&address);
+                #[cfg(feature = "transport_udp")]
+                {
+                    self.been_handshaked_users.remove(&address);
+                    self.address_to_timestamp_map.remove(&address);
+                }
             }
         } else {
             // User disconnected before finalize_connection set data_addr; scan by value
