@@ -713,6 +713,12 @@ fn update_bytes(hasher: &mut blake3::Hasher, bytes: &[u8]) {
     hasher.update(bytes);
 }
 
+#[expect(
+    dead_code,
+    reason = "queue drill marker: green alone, red once integrated"
+)]
+const QUEUE_DRILL: u32 = 2;
+
 #[cfg(test)]
 mod protocol_tests {
     use std::time::Duration;
