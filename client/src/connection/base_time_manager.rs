@@ -1,8 +1,8 @@
 use log::warn;
 
 use naia_shared::{
-    sequence_greater_than, BitReader, BitWriter, GameInstant, Instant, PacketType, PingIndex,
-    PingStore, Serde, SerdeErr, StandardHeader, UnsignedVariableInteger,
+    malformed_drop_warn, sequence_greater_than, BitReader, BitWriter, GameInstant, Instant,
+    PacketType, PingIndex, PingStore, Serde, SerdeErr, StandardHeader, UnsignedVariableInteger,
 };
 
 use crate::connection::{connection::Connection, io::Io};
@@ -104,6 +104,15 @@ impl BaseTimeManager {
         // convert from microseconds to milliseconds
         let tick_duration_avg = (UnsignedVariableInteger::<9>::de(reader)?.get() as f32) / 1000.0;
 
+        // A zero tick length is a broken or hostile server: the client
+        // divides by this value (interp/tick conversion), so refuse the
+        // pong rather than accept a duration that poisons every later
+        // division into inf/NaN.
+        if tick_duration_avg <= 0.0 {
+            malformed_drop_warn("Refusing pong with non-positive tick duration".to_string());
+            return Err(SerdeErr);
+        }
+
         let tick_speeedup_potential =
             (UnsignedVariableInteger::<9>::de(reader)?.get() as f32) / 1000.0;
 
@@ -153,5 +162,45 @@ impl BaseTimeManager {
 
     pub fn sent_pings_clear(&mut self) {
         self.sent_pings.clear();
+    }
+}
+
+#[cfg(test)]
+mod pong_tick_duration_tests {
+    use super::*;
+
+    fn pong_reader(tick_duration_micros: i128) -> (BaseTimeManager, Vec<u8>) {
+        let mut manager = BaseTimeManager::new();
+        let ping_index = manager.sent_pings.push_new(manager.game_time_now());
+
+        let mut writer = BitWriter::new();
+        ping_index.ser(&mut writer);
+        GameInstant::from_millis(1_000).ser(&mut writer);
+        UnsignedVariableInteger::<9>::new(tick_duration_micros).ser(&mut writer);
+        UnsignedVariableInteger::<9>::new(1_000).ser(&mut writer);
+        GameInstant::from_millis(1_100).ser(&mut writer);
+
+        (manager, writer.to_bytes().to_vec())
+    }
+
+    #[test]
+    fn a_zero_tick_duration_pong_is_refused() {
+        let (mut manager, bytes) = pong_reader(0);
+        let mut reader = BitReader::new(&bytes);
+        assert!(
+            manager.read_pong(&mut reader).is_err(),
+            "a zero tick length from the server must be refused, not divided by"
+        );
+    }
+
+    #[test]
+    fn a_positive_tick_duration_pong_is_accepted() {
+        let (mut manager, bytes) = pong_reader(16_000);
+        let mut reader = BitReader::new(&bytes);
+        let (tick_duration_avg, _, _, _) = manager
+            .read_pong(&mut reader)
+            .expect("a positive tick duration is accepted")
+            .expect("the pong is the most recent ping");
+        assert_eq!(tick_duration_avg, 16.0);
     }
 }

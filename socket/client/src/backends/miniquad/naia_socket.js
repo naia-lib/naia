@@ -23,7 +23,9 @@ const naia_socket = {
         importObject.env.naia_u8_array_length = function (js_object) { return naia_socket.js_u8_array_length(js_object); };
         importObject.env.naia_free_object = function (js_object) { naia_socket.js_free_object(js_object); };
         importObject.env.naia_random = function () { return Math.random(); };
-        importObject.env.naia_now = function () { return Date.now(); };
+        // Monotonic clock: a wall-clock step (NTP/manual) must not move
+        // naia_now backwards or jump it forwards under timeout math.
+        importObject.env.naia_now = function () { return performance.now(); };
     },
 
     is_connected: function(socket_id) {
