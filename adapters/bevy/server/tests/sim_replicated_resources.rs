@@ -28,7 +28,7 @@ use bevy_ecs::{entity::Entity, system::Commands};
 use naia_bevy_server::{
     drain_host_sync_into_pipeline,
     pipeline_actors::{run_with_world_server, spawn_server_handles, CoordHandle},
-    Plugin as ServerPlugin, RecvHandle, SendHandle, ServerConfig,
+    Plugin as ServerPlugin, RecvHandle, SendHandle, Server, ServerConfig,
 };
 use naia_bevy_shared::{HostOwned, Protocol as BevyProtocol, WorldMutType, WorldProxyMut};
 use naia_shared::ComponentKind;
@@ -183,9 +183,9 @@ fn sim_resource_round_trip_update_and_remove() {
         );
     }
 
-    // (4) Remove the resource via the despawn chokepoint. This must NOT panic
-    // (the carrier aliases a Resource cell — World::despawn would panic) and
-    // must clear Res<TestScore>.
+    // (4) Despawn the carrier through naia. This must NOT panic (bevy would, if
+    // the carrier still held its claim on the resource) and must clear
+    // Res<TestScore>.
     {
         let world = app.world_mut();
         let mut proxy = world.proxy_mut();
@@ -194,7 +194,11 @@ fn sim_resource_round_trip_update_and_remove() {
     assert_eq!(
         res_home(&app),
         None,
-        "removing the carrier (chokepoint -> component-remove) must clear Res<TestScore>"
+        "despawning the carrier must clear Res<TestScore>"
+    );
+    assert!(
+        app.world().get_entity(entity).is_err(),
+        "the despawned carrier entity must be gone"
     );
 
     let _ = (recv, send, sim_handle);
@@ -230,19 +234,13 @@ fn sim_resource_remove_reinsert_retained_carrier() {
         "round-1 carrier registered after drain",
     );
 
-    // Remove via the despawn chokepoint → Res<R> cleared. Per the chokepoint
-    // contract (`world_proxy::despawn_entity`) the now-empty carrier ENTITY is
-    // RETAINED in place (a resource follows bevy's resource lifecycle, not the
-    // entity lifecycle) — this is the carrier the re-insert reuses.
-    {
-        let world = app.world_mut();
-        let mut proxy = world.proxy_mut();
-        WorldMutType::<Entity>::despawn_entity(&mut proxy, &entity1);
-    }
+    // Remove the resource → Res<R> cleared. Only the component goes: the empty
+    // carrier entity stays, still host-owned, and the re-insert reuses it.
+    Server::pipeline_remove_replicated_resource::<TestScore>(app.world_mut());
     assert_eq!(res_home(&app), None, "remove clears Res<R>");
     assert!(
         app.world().get_entity(entity1).is_ok(),
-        "the emptied carrier entity is retained (resource, not entity, lifecycle)"
+        "removing the resource keeps its emptied carrier entity"
     );
     app.update();
 
@@ -250,11 +248,7 @@ fn sim_resource_remove_reinsert_retained_carrier() {
     // component repopulates Res<R> (aliasing) with the new value and must
     // re-register cleanly through a second host-sync drain — no stale-record
     // panic, no missed registration.
-    {
-        let world = app.world_mut();
-        let mut proxy = world.proxy_mut();
-        WorldMutType::<Entity>::insert_component(&mut proxy, &entity1, TestScore::new(42, 5));
-    }
+    Server::pipeline_replicate_resource(app.world_mut(), TestScore::new(42, 5));
     assert_eq!(
         res_home(&app),
         Some(42),
