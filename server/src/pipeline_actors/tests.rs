@@ -2266,6 +2266,32 @@ fn count_recv_worker_iteration(_: u64) {
     RECV_WORKER_ITERATIONS.fetch_add(1, Ordering::SeqCst);
 }
 
+/// Serializes the PF1 recv-worker tests: they share the one counter above,
+/// so parallel runs reset each other's counts (both read 81 on a loaded
+/// host and tripped the >100 precondition). Held for each whole test.
+#[cfg(workers_active)]
+static RECV_WORKER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(workers_active)]
+fn recv_worker_test_guard() -> std::sync::MutexGuard<'static, ()> {
+    match RECV_WORKER_TEST_LOCK.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+/// Wait until the worker has demonstrably iterated `minimum` times, bounded
+/// by a generous deadline. A fixed sleep is host-load-sensitive: under
+/// parallel test load the worker thread gets a small CPU share and a 300ms
+/// window may hold far fewer than 100 polls.
+#[cfg(workers_active)]
+fn wait_for_recv_iterations(minimum: usize) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while RECV_WORKER_ITERATIONS.load(Ordering::SeqCst) < minimum && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// [PF1-A] (Usher 24599) The recv worker must not queue empty
 /// `ReceiveOutput`s. An idle `receive()` still builds an output; queueing one
 /// per poll iteration into the tick-drained unbounded channel is pure heap
@@ -2279,6 +2305,7 @@ fn count_recv_worker_iteration(_: u64) {
 #[cfg(workers_active)]
 #[test]
 fn recv_worker_skips_empty_outputs() {
+    let _test_guard = recv_worker_test_guard();
     let mut proto = Protocol::builder();
     proto.lock();
     let protocol = proto.build();
@@ -2318,7 +2345,7 @@ fn recv_worker_skips_empty_outputs() {
             &t_panic,
         );
     });
-    std::thread::sleep(Duration::from_millis(300));
+    wait_for_recv_iterations(101);
     shutdown.store(true, Ordering::SeqCst);
     worker.join().expect("recv worker thread panicked");
     drop(keepalive_tx);
@@ -2438,6 +2465,7 @@ fn count_send_worker_transmit(_: u64) {
 #[cfg(workers_active)]
 #[test]
 fn recv_worker_takes_no_slot_lock_per_iteration() {
+    let _test_guard = recv_worker_test_guard();
     let mut proto = Protocol::builder();
     proto.lock();
     let protocol = proto.build();
@@ -2473,7 +2501,7 @@ fn recv_worker_takes_no_slot_lock_per_iteration() {
             &t_panic,
         );
     });
-    std::thread::sleep(Duration::from_millis(300));
+    wait_for_recv_iterations(101);
     shutdown.store(true, Ordering::SeqCst);
     park.wake().notify();
     worker.join().expect("recv worker thread panicked");
