@@ -20,7 +20,7 @@ Related specs:
 - **Tick events**: Events that describe connection/tick/session-level happenings (auth/connect/disconnect, tick-related meta events if any).
 - **Receive step**: The act of ingesting available packets from the transport into Naia’s internal packet buffer.
 - **Process step**: The act of processing all buffered packets, applying protocol semantics, and producing new pending events.
-- **Drain**: Reading events from the API such that they are removed from the pending queue (pure read+remove).
+- **Drain**: Reading events from the API such that they are removed from the pending queue (pure read+remove; the tick drain also advances the tick — see [server-events-02]).
 - **In scope**: A user is considered a recipient for an entity only if `InScope(user, entity)` per `entity_scopes`.
 - **Tick**: Server simulation tick as defined in `04_time_ticks_commands.spec.md`. (Wrap-safe ordering applies.)
 
@@ -53,12 +53,9 @@ The *names* above reflect the current API. The **semantics** below are the contr
 ### [server-events-02] — Drains are pure read+remove
 
 **Obligations:**
-- **t1**: Drains are pure read+remove.
-- `take_world_events()` and `take_tick_events()` MUST be pure drains:
-  - MUST NOT receive packets
-  - MUST NOT process packets
-  - MUST NOT advance tick
-  - MUST have no side effects other than removing the drained events from the pending queue
+- **t1**: Drains are pure read+remove, except tick advancement in the tick drain.
+- `take_world_events()` MUST NOT receive or process packets, and removing the drained events from the pending queue is its only queue effect. At the `InternalWorldServer` layer it is a pure drain; the public `Server::take_world_events` additionally applies each `DisconnectEvent` it drains (disconnecting that user) and merges main-thread events — documented `Server`-layer behavior, not hidden drain work.
+- `take_tick_events()` MUST NOT receive or process packets, but advancing the tick clock to `now` — and producing any tick events that advancement fires — is its documented purpose, not a drain side effect. (Corrected 2026-12-27, nydus-4pu audit: the drain has always advanced the tick; the earlier pure-drain wording described a boundary the code never had.)
 
 ---
 
