@@ -1653,22 +1653,8 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
 
     /// This is used only for Bevy adapter crates, do not use otherwise!
     pub fn entity_replication_config(&self, world_entity: &E) -> Option<ReplicationConfig> {
-        // Absent entities report None, per the documented contract ("or None
-        // if the entity is not registered"), mirroring the pipelined
-        // engine's `CoordHandle` read: a query for an unknown entity is
-        // not a panic.
-        let Ok(global_entity) = self
-            .shared
-            .global_entity_map
-            .read()
-            .entity_to_global_entity(world_entity)
-        else {
-            return None;
-        };
-        self.shared
-            .global_world_manager
-            .read()
-            .entity_replication_config(global_entity)
+        // d4e: forward to the canonical CoordHandle body (same shared Arc).
+        self.sim_handle.entity_replication_config(world_entity)
     }
 
     /// Adapter-crates-only API.
@@ -2401,7 +2387,8 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
     /// Gets the current average tick duration of the Server
     #[must_use]
     pub fn average_tick_duration(&self) -> Duration {
-        self.shared.time_manager.read().average_tick_duration()
+        // d4e: forward to the canonical CoordHandle body (same shared Arc).
+        self.sim_handle.average_tick_duration()
     }
 
     // Rooms
