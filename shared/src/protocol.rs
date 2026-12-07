@@ -25,7 +25,7 @@ use crate::{
     Request, RequestOrResponse,
 };
 
-#[allow(dead_code)]
+#[expect(dead_code)]
 const QUEUE_DRILL: u32 = 1;
 
 /// Extension point for registering channels, messages, and components into a `Protocol`.
