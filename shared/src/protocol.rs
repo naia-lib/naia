@@ -25,6 +25,8 @@ use crate::{
     Request, RequestOrResponse,
 };
 
+const QUEUE_DRILL: u32 = 1;
+
 /// Extension point for registering channels, messages, and components into a `Protocol`.
 pub trait ProtocolPlugin {
     /// Applies this plugin's registrations to `protocol`.
@@ -34,7 +36,6 @@ pub trait ProtocolPlugin {
 /// Builder and configuration container for a naia protocol definition.
 ///
 /// Collects channels, messages, components, and transport settings before being locked and passed to a server or client.
-/// Queue drill touch: this comment change carries no behavior change.
 #[derive(Clone)]
 pub struct Protocol {
     /// Registry of all channels registered in this protocol.
