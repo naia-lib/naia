@@ -9,7 +9,10 @@
 //! park/unpark/panic-capture/join are all real. Panic propagation is therefore
 //! exercised for real here (`is_running()` is `true` after listen+start).
 
-use std::{thread, time::Duration};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 use bevy_app::App;
 
@@ -76,13 +79,21 @@ fn worker_panic_surfaces_via_propagate_panic_if_any() {
     // stashes the payload in the runtime's `panic_slot`.
     Server::pipeline_request_worker_panic_for_test(app.world());
 
-    // Give workers time to observe + panic.
-    thread::sleep(Duration::from_millis(50));
+    // Wait on the panic signal instead of a fixed sleep: poll propagation
+    // until a worker panic surfaces. Bounded so a genuine regression (no
+    // worker ever panics) still fails instead of hanging.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let propagate = loop {
+        let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            Server::pipeline_propagate_panics(app.world());
+        }));
+        if attempt.is_err() || Instant::now() >= deadline {
+            break attempt;
+        }
+        thread::sleep(Duration::from_millis(5));
+    };
 
     // Propagation must re-panic on the main thread.
-    let propagate = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        Server::pipeline_propagate_panics(app.world());
-    }));
     assert!(
         propagate.is_err(),
         "pipeline_propagate_panics must re-panic when a worker has panicked",
