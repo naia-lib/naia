@@ -25,7 +25,10 @@ use crate::{
     Request, RequestOrResponse,
 };
 
-#[expect(dead_code)]
+#[expect(
+    dead_code,
+    reason = "queue drill marker: green alone, red once integrated"
+)]
 const QUEUE_DRILL: u32 = 1;
 
 /// Extension point for registering channels, messages, and components into a `Protocol`.
