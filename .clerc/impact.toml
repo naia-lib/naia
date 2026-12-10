@@ -459,7 +459,7 @@ argv = ["cargo", "test", "-p", "naia-compile-fail", "--test", "compile_fail", "-
 
 [[leg]]
 checks = ["test:naia-derive-core:naia_derive_core"]
-argv = ["cargo", "test", "-p", "naia-derive-core", "--lib", "--no-fail-fast"]
+argv = ["cargo", "test", "--config", "build.rustflags=[\"--cfg\",\"loom\"]", "-p", "naia-derive-core", "--lib", "--no-fail-fast"]
 
 [[leg]]
 checks = ["test:naia-ice-gather-sensor:session_proxy"]
