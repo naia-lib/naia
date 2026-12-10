@@ -467,7 +467,7 @@ argv = ["cargo", "test", "-p", "naia-ice-gather-sensor", "--bin", "session_proxy
 
 [[leg]]
 checks = ["test:naia-loom:naia_loom"]
-argv = ["cargo", "test", "-p", "naia-loom", "--lib", "--no-fail-fast"]
+argv = ["cargo", "test", "--config", "build.rustflags=[\"--cfg\",\"loom\"]", "-p", "naia-loom", "--lib", "--no-fail-fast"]
 
 [[leg]]
 checks = ["test:naia-serde:bit_budget"]
