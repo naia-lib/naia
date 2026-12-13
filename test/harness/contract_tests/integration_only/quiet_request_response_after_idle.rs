@@ -21,6 +21,14 @@ use naia_test_harness::test_helpers::{
     client_connect, server_and_client_connected, server_and_client_disconnected, test_client_config,
 };
 
+/// Idle threshold plus one, in harness ticks: the connection heartbeat
+/// interval (`ConnectionConfig::default`, 4s) at the harness 16ms tick is
+/// 250 ticks — the first point where the quiet-link machinery (empty Data
+/// boundaries per tick plus heartbeat) has fully engaged. Gating spans run
+/// this many ticks (nydus-7yn slow-gate fix); the original long soak stays
+/// below as one ignored test.
+const IDLE_THRESHOLD_PLUS_ONE: u64 = 251;
+
 /// Control: request/response with no preceding idle completes promptly.
 #[test]
 fn request_response_without_idle_control() {
@@ -44,6 +52,11 @@ fn request_response_without_idle_control() {
 
 /// RED 108734: the same exchange after a long quiet idle must also complete
 /// within the e2e's 200-tick bound.
+///
+/// Long soak, marked low (nydus-7yn): the gating variants below cover the
+/// same quiet-idle act at idle-threshold-plus-one ticks; this 1000-tick
+/// form remains as an ignored soak, runnable with `--ignored`.
+#[ignore = "nydus-7yn: long soak marked low; gating spans run at idle threshold+1"]
 #[test]
 fn request_response_after_long_quiet_idle() {
     let mut scenario = Scenario::new(naia_server::ServerMode::Resident);
@@ -91,7 +104,7 @@ fn request_response_after_idle_with_slow_server_echo() {
         test_protocol,
     );
 
-    for _ in 0..1000 {
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 
@@ -160,7 +173,7 @@ fn request_response_after_idle_on_ordered_channel() {
         test_protocol,
     );
 
-    for _ in 0..1000 {
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 
@@ -266,7 +279,8 @@ fn second_ordered_request_after_busy_span_completes_within_200_ticks() {
 
     // Busy span: both sides tick with no catalog traffic, like the e2e's
     // authoring/save/leave/rejoin/play legs between create and publish.
-    for _ in 0..650 {
+    // Cut to idle threshold+1 (nydus-7yn); the span's length is not the act.
+    for _ in 0..IDLE_THRESHOLD_PLUS_ONE {
         scenario.mutate(|_| {});
     }
 

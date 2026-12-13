@@ -7,8 +7,9 @@
 //! (`receive_all_packets` -> `process_all_packets` -> `take_world_events` ->
 //! `RequestEvents::from` into bevy `Messages` -> `send_all_packets`), and
 //! requests are observed ONLY via `RequestEvents::read` (never the raw
-//! `read_request`). First exchange = control (must pass), 650-tick idle span,
-//! second exchange must complete within the e2e's exact 200-tick bound.
+//! `read_request`). First exchange = control (must pass), idle span at
+//! threshold+1 ticks, second exchange must complete within the e2e's
+//! exact 200-tick bound.
 //! PREDICTS (Usher 109849): the second exchange reds iff the adapter pump
 //! loses requests across idle.
 
@@ -325,8 +326,9 @@ fn wait_response(
 }
 
 /// Usher 109849 CARD: two-shot create-then-publish shape through the
-/// `RequestEvents` pump. First exchange is the control; after a 650-tick
-/// idle span the second exchange must still complete within 200 ticks.
+/// `RequestEvents` pump. First exchange is the control; after an
+/// idle-threshold-plus-one span the second exchange must still complete
+/// within 200 ticks.
 #[test]
 fn second_request_after_idle_survives_request_events_pump_within_200_ticks() {
     let mut rig = rig();
@@ -358,8 +360,10 @@ fn second_request_after_idle_survives_request_events_pump_within_200_ticks() {
         .expect("first response must be available");
     assert_eq!(first.result, big);
 
-    // Idle span: the e2e's authoring/save/leave/rejoin/play legs.
-    for _ in 0..650 {
+    // Idle span: the e2e's authoring/save/leave/rejoin/play legs. Cut to
+    // idle threshold+1: heartbeat interval (4s) at this rig's 16ms tick is
+    // 250 ticks (nydus-7yn slow-gate fix).
+    for _ in 0..251 {
         tick(&mut rig);
     }
 
