@@ -1,5 +1,5 @@
 //! # Naia Shared
-//! Common functionality shared between naia-server & naia-client crates.
+//! Common functionality shared by the naia-server and naia-client crates.
 
 #![deny(trivial_numeric_casts, unstable_features, unused_import_braces)]
 #![warn(missing_docs)]
