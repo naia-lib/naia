@@ -21,12 +21,17 @@ use naia_test_harness::test_helpers::{
     client_connect, server_and_client_connected, server_and_client_disconnected, test_client_config,
 };
 
-/// Idle threshold plus one, in harness ticks: the connection heartbeat
-/// interval (`ConnectionConfig::default`, 4s) at the harness 16ms tick is
-/// 250 ticks — the first point where the quiet-link machinery (empty Data
-/// boundaries per tick plus heartbeat) has fully engaged. Gating spans run
-/// this many ticks (nydus-7yn slow-gate fix); the original long soak stays
-/// below as one ignored test.
+/// Idle span for the gating variants, in harness ticks (nydus-7yn
+/// slow-gate fix). The quiet-link machinery engages at two smaller
+/// thresholds: the server emits an empty Data boundary on every quiet
+/// server tick (50ms default interval), and the first ping fires at 63
+/// harness ticks (1s ping interval at the harness 16ms tick;
+/// `Timer::ringing()` is strict `>`). The 4s heartbeat never engages
+/// while Data packets flow — every sent packet resets the heartbeat
+/// timer. 251 ticks crosses the ping threshold about 4x and accumulates
+/// about 80 quiet server ticks, preserving the RED-108734 divergence
+/// shape at a quarter of the old span. The original 1000-tick long soak
+/// stays below as one ignored test.
 const IDLE_THRESHOLD_PLUS_ONE: u64 = 251;
 
 /// Control: request/response with no preceding idle completes promptly.
@@ -223,8 +228,10 @@ fn request_response_after_idle_on_ordered_channel() {
 /// `LevelCatalogChannel` (`OrderedReliable`) is answered early, ~600 ticks of
 /// authoring/play traffic follow, then the publish request on the same channel
 /// and connection never resolves within 200 ticks. Mirror that here: first
-/// ordered exchange succeeds, a busy span passes, the second ordered exchange
-/// must complete within the e2e's exact 200-tick bound.
+/// ordered exchange succeeds, a busy span passes (cut to the gating span
+/// above, nydus-7yn — the e2e's ~600-tick span length is not the act), the
+/// second ordered exchange must complete within the e2e's exact 200-tick
+/// bound.
 #[test]
 fn second_ordered_request_after_busy_span_completes_within_200_ticks() {
     let mut scenario = Scenario::new(naia_server::ServerMode::Resident);

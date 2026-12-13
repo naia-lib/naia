@@ -361,8 +361,10 @@ fn second_request_after_idle_survives_request_events_pump_within_200_ticks() {
     assert_eq!(first.result, big);
 
     // Idle span: the e2e's authoring/save/leave/rejoin/play legs. Cut to
-    // idle threshold+1: heartbeat interval (4s) at this rig's 16ms tick is
-    // 250 ticks (nydus-7yn slow-gate fix).
+    // 251 ticks (nydus-7yn slow-gate fix): at this rig's 16ms tick that
+    // crosses the ping threshold (63 ticks) about 4x and accumulates
+    // about 80 quiet server ticks (50ms default interval), preserving
+    // the RED-108734 divergence shape without the 650-tick span.
     for _ in 0..251 {
         tick(&mut rig);
     }
