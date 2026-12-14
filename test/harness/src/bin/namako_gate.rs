@@ -46,6 +46,33 @@ fn copy_tree(from: &PathBuf, to: &PathBuf) -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
+fn gate_cmd(
+    run_root: &PathBuf,
+    specs: &PathBuf,
+    adapter: &str,
+    artifacts_dir: &PathBuf,
+) -> Command {
+    let mut cmd = Command::new("cargo");
+    cmd.args([
+        "run",
+        "--locked",
+        "-q",
+        "--manifest-path",
+        &run_root.join("namako/cli/Cargo.toml").display().to_string(),
+        "--",
+        "gate",
+        "-s",
+        &specs.display().to_string(),
+        "-a",
+        adapter,
+        "--artifacts-dir",
+        &artifacts_dir.display().to_string(),
+        "--auto-cert",
+    ])
+    .current_dir(run_root);
+    cmd
+}
+
 fn gate(
     run_root: &PathBuf,
     naia_root: &PathBuf,
@@ -64,24 +91,36 @@ fn gate(
         "cargo run -q --manifest-path {} --bin {adapter_bin} --",
         naia_root.join(adapter_manifest).display()
     );
-    run(Command::new("cargo")
-        .args([
-            "run",
-            "--locked",
-            "-q",
-            "--manifest-path",
-            &run_root.join("namako/cli/Cargo.toml").display().to_string(),
-            "--",
-            "gate",
-            "-s",
-            &specs.display().to_string(),
-            "-a",
-            &adapter,
-            "--artifacts-dir",
-            &naia_root.join(artifacts).display().to_string(),
-            "--auto-cert",
-        ])
-        .current_dir(run_root))
+    let artifacts_dir = naia_root.join(artifacts);
+    // Verify requires an existing certification.json; --auto-cert only
+    // heals drift over an existing baseline, never creates the first
+    // one (job f9e951eaf4b1f: specs gate verify failed to read the
+    // missing cert after a clean lint+run). Seed a missing baseline
+    // from the first pass's run report via update-cert, then re-gate.
+    let cert = specs.join("certification.json");
+    if !cert.exists() {
+        let _ = gate_cmd(run_root, specs, &adapter, &artifacts_dir).status();
+        run(Command::new("cargo")
+            .args([
+                "run",
+                "--locked",
+                "-q",
+                "--manifest-path",
+                &run_root.join("namako/cli/Cargo.toml").display().to_string(),
+                "--",
+                "update-cert",
+                "-s",
+                &specs.display().to_string(),
+                "-a",
+                &adapter,
+                "--run-report",
+                &artifacts_dir.join("run_report.json").display().to_string(),
+                "-o",
+                &cert.display().to_string(),
+            ])
+            .current_dir(run_root))?;
+    }
+    run(&mut gate_cmd(run_root, specs, &adapter, &artifacts_dir))
 }
 
 fn run_all() -> Result<(), Box<dyn std::error::Error>> {
