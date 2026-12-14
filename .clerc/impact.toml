@@ -24,6 +24,7 @@ checks = [
     "lint:wasm-client",
     "lint:wasm-mquad",
     "lint:wasm-shared",
+    "test:namako-gate:scenarios",
     "test:naia-benches:component_kind_wire",
     "test:naia-benches:local_entity_wire",
     "test:naia-benches:many_kinds_no_64_cap",
@@ -684,6 +685,15 @@ argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "pipelined_admissi
 [[leg]]
 checks = ["test:naia-test-harness:preapply_messages"]
 argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "preapply_messages", "--no-fail-fast"]
+
+[[leg]]
+checks = ["test:namako-gate:scenarios"]
+required_argv = [
+  ["cargo", "build", "--manifest-path", "test/npa/Cargo.toml"],
+  ["cargo", "build", "--manifest-path", "test/bevy_npa/Cargo.toml"],
+  ["cargo", "run", "--locked", "--manifest-path", "../namako/cli/Cargo.toml", "--", "gate", "-s", "test/specs", "-a", "../../target/debug/naia_npa", "--artifacts-dir", "target/namako-gate/specs", "--auto-cert"],
+  ["cargo", "run", "--locked", "--manifest-path", "../namako/cli/Cargo.toml", "--", "gate", "-s", "test/bevy_specs", "-a", "../../target/debug/naia_bevy_npa", "--artifacts-dir", "target/namako-gate/bevy_specs", "--auto-cert"],
+]
 
 [[leg]]
 checks = ["test:naia-test-harness:quiet_request_response_after_idle"]
@@ -1363,6 +1373,22 @@ from = "test/harness/"
 to = "test:naia-test-harness:quiet_request_response_after_idle"
 
 [[edge]]
+from = "test/specs/"
+to = "test:namako-gate:scenarios"
+
+[[edge]]
+from = "test/npa/"
+to = "test:namako-gate:scenarios"
+
+[[edge]]
+from = "test/bevy_specs/"
+to = "test:namako-gate:scenarios"
+
+[[edge]]
+from = "test/bevy_npa/"
+to = "test:namako-gate:scenarios"
+
+[[edge]]
 from = "test/harness/"
 to = "test:naia-test-harness:quiet_tick_progress"
 
@@ -1669,6 +1695,7 @@ checks = [
     "test:naia-test-harness:send_gate_finalizes_drained_acks",
     "test:naia-test-harness:typed_request_refusals",
     "test:naia-test-harness:world_server_enum_shell",
+    "test:namako-gate:scenarios",
 ]
 budget_minutes = 180
 
