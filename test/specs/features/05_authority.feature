@@ -245,6 +245,8 @@ Feature: Entity Ownership, Publication, Delegation, Authority
       And client A connects
       And client B connects
       And client A spawns a client-owned entity with Public replication config
+      And client A and the entity share a room
+      And client B and the entity share a room
       When the server includes the entity for client B
       And the server excludes the entity for client A
       And the server configures the entity as Delegated

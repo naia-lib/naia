@@ -9,12 +9,14 @@
 //! whitespace-split adapter command (`cargo run`), so no pool target
 //! path is assumed.
 //!
-//! The leg is a `cargo test` leg, not `cargo run`: the shim rebases a
-//! relative `--manifest-path` (cwd becomes the manifest's directory, the
-//! path becomes its leaf) and Clerc's cargo-run split-binding arm does
-//! not compose with that rebase, so a run leg ends UNKNOWN at reconcile
-//! (nydus-cis, job f5897d736e7ce). A test leg binds by the exact-match
-//! arm, which accounts for the rebase.
+//! The runner lives in this workspace-member crate so the leg is
+//! `cargo test -p naia-test-harness --bin namako_gate` at the tree root.
+//! The earlier shapes all ended UNKNOWN at reconcile (nydus-cis):
+//! `cargo run` split-binding does not compose with the shim's
+//! `--manifest-path` rebase (job f5897d736e7ce), and a manifest-path
+//! test leg (cwd rebased to the crate dir) receipts source_drift on the
+//! relay even when tree-clean (jobs fb424a50b616f, f2a2371db957f),
+//! while root-cwd `-p` legs receipt clean (f03b167f58b12, f66608682ecb7).
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -50,14 +52,13 @@ fn gate(
     specs: &PathBuf,
     adapter_manifest: &str,
     adapter_bin: &str,
-    adapter_features: &str,
     artifacts: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // --bin is explicit: the runner bin in this crate makes a bare
-    // `cargo run --manifest-path test/npa/Cargo.toml` ambiguous.
+    // --bin is explicit so the adapter command never depends on
+    // single-bin inference in the adapter crate.
     // --locked: adapters must not rewrite their lockfiles in-tree.
     let adapter = format!(
-        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} {adapter_features} --",
+        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} --",
         naia_root.join(adapter_manifest).display()
     );
     run(Command::new("cargo")
@@ -81,7 +82,7 @@ fn gate(
 }
 
 fn run_all() -> Result<(), Box<dyn std::error::Error>> {
-    // CARGO_MANIFEST_DIR = <run_root>/naia/test/npa (this crate).
+    // CARGO_MANIFEST_DIR = <run_root>/naia/test/harness (this crate).
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let naia_root = manifest_dir
         .parent()
@@ -106,7 +107,6 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &specs,
         "test/npa/Cargo.toml",
         "naia_npa",
-        "--features e2e_debug",
         "target/namako-gate/specs",
     )?;
     let bevy_specs = scratch.join("bevy_specs");
@@ -117,7 +117,6 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &bevy_specs,
         "test/bevy_npa/Cargo.toml",
         "naia_bevy_npa",
-        "",
         "target/namako-gate/bevy_specs",
     )?;
     Ok(())
@@ -129,5 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn namako_gate_scenarios() {
-    run_all().expect("namako gate over all naia scenarios");
+    if let Err(error) = run_all() {
+        panic!("namako gate over all naia scenarios: {error}");
+    }
 }
