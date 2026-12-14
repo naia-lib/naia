@@ -189,4 +189,34 @@ mod tests {
             arranger.buffer.len()
         );
     }
+
+    /// A retransmit of an already-buffered slot must be dropped, never
+    /// panic -- including after the index space wraps. Reachable from the
+    /// network at high message rates (Ada: ordered reliable receiver
+    /// panic in cyberlith lab_runner j23 at naia bfe4b99439c).
+    #[test]
+    fn retransmit_of_buffered_slot_after_wrap_is_dropped() {
+        let mut arranger = OrderedArranger::new();
+        // Drive the sequence across the u16 wrap so messages_received
+        // wraps back to 0.
+        let mut delivered = 0;
+        for index in 0..=u16::MAX {
+            delivered += arranger.process(index, index, message()).len();
+        }
+        assert_eq!(delivered, u16::MAX as usize + 1);
+        assert_eq!(arranger.messages_received, 0);
+
+        // Buffer a future slot, then retransmit it: the duplicate must be
+        // dropped without panicking or releasing anything.
+        assert!(arranger.process(2, 2, message()).is_empty());
+        assert!(arranger.process(2, 2, message()).is_empty());
+
+        // Retransmit of an already-delivered pre-wrap index: dropped.
+        assert!(arranger.process(u16::MAX, u16::MAX, message()).is_empty());
+
+        // Filling the gap releases the buffered slot exactly once.
+        assert_eq!(arranger.process(0, 0, message()).len(), 1);
+        assert_eq!(arranger.process(1, 1, message()).len(), 2);
+        assert!(arranger.buffer.is_empty());
+    }
 }
