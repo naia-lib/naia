@@ -50,13 +50,14 @@ fn gate(
     specs: &PathBuf,
     adapter_manifest: &str,
     adapter_bin: &str,
+    adapter_features: &str,
     artifacts: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // --bin is explicit: the runner bin in this crate makes a bare
     // `cargo run --manifest-path test/npa/Cargo.toml` ambiguous.
     // --locked: adapters must not rewrite their lockfiles in-tree.
     let adapter = format!(
-        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} --",
+        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} {adapter_features} --",
         naia_root.join(adapter_manifest).display()
     );
     run(Command::new("cargo")
@@ -105,6 +106,7 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &specs,
         "test/npa/Cargo.toml",
         "naia_npa",
+        "--features e2e_debug",
         "target/namako-gate/specs",
     )?;
     let bevy_specs = scratch.join("bevy_specs");
@@ -115,6 +117,7 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &bevy_specs,
         "test/bevy_npa/Cargo.toml",
         "naia_bevy_npa",
+        "",
         "target/namako-gate/bevy_specs",
     )?;
     Ok(())
