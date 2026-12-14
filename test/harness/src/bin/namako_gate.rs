@@ -78,12 +78,19 @@ fn gate(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // --bin is explicit so the adapter command never depends on
     // single-bin inference in the adapter crate.
-    // No --locked here: nested adapter builds resolve in their own
-    // relay slots against the host vendor set, which may lag the
-    // index-resolved adapter lockfiles committed in-tree (anyhow
-    // 1.0.105 locked vs 1.0.104 vendored, job fa6ac7e30441c).
+    // No --locked here: nested adapter builds resolve against the host
+    // vendor set, which may lag the index (anyhow 1.0.105 locked vs
+    // 1.0.104 vendored, job fa6ac7e30441c). The lockfile goes under
+    // target/ via --lockfile-path: adapter builds that run inside this
+    // leg otherwise create test/npa/Cargo.lock in-tree, changing the
+    // submitter tree hash the relay judges (source_drift on otherwise
+    // green legs f9e951eaf4b1f, f176211012c6a).
     let adapter = format!(
-        "cargo run -q --manifest-path {} --bin {adapter_bin} --",
+        "cargo run -q -Z unstable-options --lockfile-path {} --manifest-path {} --bin {adapter_bin} --",
+        naia_root
+            .join("target/namako-gate-locks")
+            .join(format!("{adapter_bin}.lock"))
+            .display(),
         naia_root.join(adapter_manifest).display()
     );
     let artifacts_dir = naia_root.join(artifacts);
@@ -131,6 +138,7 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("naia root has no run-local parent")?
         .to_path_buf();
     std::fs::create_dir_all(naia_root.join("target/namako-gate"))?;
+    std::fs::create_dir_all(naia_root.join("target/namako-gate-locks"))?;
     // The gate runs against scratch copies of the specs under target/
     // (gitignored): --auto-cert writes certification.json into the specs
     // dir, and a relayed leg that mutates the submitter tree receipts
