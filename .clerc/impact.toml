@@ -688,12 +688,7 @@ argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "preapply_messages
 
 [[leg]]
 checks = ["test:namako-gate:scenarios"]
-required_argv = [
-  ["cargo", "build", "--manifest-path", "test/npa/Cargo.toml"],
-  ["cargo", "build", "--manifest-path", "test/bevy_npa/Cargo.toml"],
-  ["cargo", "run", "--locked", "--manifest-path", "../namako/cli/Cargo.toml", "--", "gate", "-s", "test/specs", "-a", "../../target/debug/naia_npa", "--artifacts-dir", "target/namako-gate/specs", "--auto-cert"],
-  ["cargo", "run", "--locked", "--manifest-path", "../namako/cli/Cargo.toml", "--", "gate", "-s", "test/bevy_specs", "-a", "../../target/debug/naia_bevy_npa", "--artifacts-dir", "target/namako-gate/bevy_specs", "--auto-cert"],
-]
+argv = ["test/npa/namako-gate.sh"]
 
 [[leg]]
 checks = ["test:naia-test-harness:quiet_request_response_after_idle"]
