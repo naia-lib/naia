@@ -56,9 +56,12 @@ fn gate(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // --bin is explicit so the adapter command never depends on
     // single-bin inference in the adapter crate.
-    // --locked: adapters must not rewrite their lockfiles in-tree.
+    // No --locked here: nested adapter builds resolve in their own
+    // relay slots against the host vendor set, which may lag the
+    // index-resolved adapter lockfiles committed in-tree (anyhow
+    // 1.0.105 locked vs 1.0.104 vendored, job fa6ac7e30441c).
     let adapter = format!(
-        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} --",
+        "cargo run -q --manifest-path {} --bin {adapter_bin} --",
         naia_root.join(adapter_manifest).display()
     );
     run(Command::new("cargo")
