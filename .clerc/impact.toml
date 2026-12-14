@@ -688,7 +688,7 @@ argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "preapply_messages
 
 [[leg]]
 checks = ["test:namako-gate:scenarios"]
-argv = ["cargo", "run", "-q", "--manifest-path", "test/npa/Cargo.toml", "--bin", "namako_gate"]
+argv = ["cargo", "test", "--manifest-path", "test/npa/Cargo.toml", "--bin", "namako_gate", "--no-fail-fast"]
 
 [[leg]]
 checks = ["test:naia-test-harness:quiet_request_response_after_idle"]
