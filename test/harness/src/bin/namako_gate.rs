@@ -18,7 +18,7 @@
 //! relay even when tree-clean (jobs fb424a50b616f, f2a2371db957f),
 //! while root-cwd `-p` legs receipt clean (f03b167f58b12, f66608682ecb7).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn run(cmd: &mut Command) -> Result<(), Box<dyn std::error::Error>> {
@@ -29,7 +29,7 @@ fn run(cmd: &mut Command) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn copy_tree(from: &PathBuf, to: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+fn copy_tree(from: &Path, to: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if to.exists() {
         std::fs::remove_dir_all(to)?;
     }
@@ -46,12 +46,7 @@ fn copy_tree(from: &PathBuf, to: &PathBuf) -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-fn gate_cmd(
-    run_root: &PathBuf,
-    specs: &PathBuf,
-    adapter: &str,
-    artifacts_dir: &PathBuf,
-) -> Command {
+fn gate_cmd(run_root: &Path, specs: &Path, adapter: &str, artifacts_dir: &Path) -> Command {
     let mut cmd = Command::new("cargo");
     cmd.args([
         "run",
@@ -74,9 +69,9 @@ fn gate_cmd(
 }
 
 fn gate(
-    run_root: &PathBuf,
-    naia_root: &PathBuf,
-    specs: &PathBuf,
+    run_root: &Path,
+    naia_root: &Path,
+    specs: &Path,
     adapter_manifest: &str,
     adapter_bin: &str,
     artifacts: &str,
