@@ -27,18 +27,36 @@ fn run(cmd: &mut Command) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn copy_tree(from: &PathBuf, to: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+    if to.exists() {
+        std::fs::remove_dir_all(to)?;
+    }
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&entry.path(), &dest)?;
+        } else {
+            std::fs::copy(entry.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
 fn gate(
     run_root: &PathBuf,
     naia_root: &PathBuf,
-    specs: &str,
+    specs: &PathBuf,
     adapter_manifest: &str,
     adapter_bin: &str,
     artifacts: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // --bin is explicit: the runner bin in this crate makes a bare
     // `cargo run --manifest-path test/npa/Cargo.toml` ambiguous.
+    // --locked: adapters must not rewrite their lockfiles in-tree.
     let adapter = format!(
-        "cargo run -q --manifest-path {} --bin {adapter_bin} --",
+        "cargo run --locked -q --manifest-path {} --bin {adapter_bin} --",
         naia_root.join(adapter_manifest).display()
     );
     run(Command::new("cargo")
@@ -51,7 +69,7 @@ fn gate(
             "--",
             "gate",
             "-s",
-            &naia_root.join(specs).display().to_string(),
+            &specs.display().to_string(),
             "-a",
             &adapter,
             "--artifacts-dir",
@@ -74,18 +92,27 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("naia root has no run-local parent")?
         .to_path_buf();
     std::fs::create_dir_all(naia_root.join("target/namako-gate"))?;
+    // The gate runs against scratch copies of the specs under target/
+    // (gitignored): --auto-cert writes certification.json into the specs
+    // dir, and a relayed leg that mutates the submitter tree receipts
+    // source_drift (tree-hash judged, nydus-6p2) and ends UNKNOWN.
+    let scratch = naia_root.join("target/namako-gate-src");
+    let specs = scratch.join("specs");
+    copy_tree(&naia_root.join("test/specs"), &specs)?;
     gate(
         &run_root,
         &naia_root,
-        "test/specs",
+        &specs,
         "test/npa/Cargo.toml",
         "naia_npa",
         "target/namako-gate/specs",
     )?;
+    let bevy_specs = scratch.join("bevy_specs");
+    copy_tree(&naia_root.join("test/bevy_specs"), &bevy_specs)?;
     gate(
         &run_root,
         &naia_root,
-        "test/bevy_specs",
+        &bevy_specs,
         "test/bevy_npa/Cargo.toml",
         "naia_bevy_npa",
         "target/namako-gate/bevy_specs",
