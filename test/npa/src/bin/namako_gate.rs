@@ -32,10 +32,13 @@ fn gate(
     naia_root: &PathBuf,
     specs: &str,
     adapter_manifest: &str,
+    adapter_bin: &str,
     artifacts: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // --bin is explicit: the runner bin in this crate makes a bare
+    // `cargo run --manifest-path test/npa/Cargo.toml` ambiguous.
     let adapter = format!(
-        "cargo run -q --manifest-path {} --",
+        "cargo run -q --manifest-path {} --bin {adapter_bin} --",
         naia_root.join(adapter_manifest).display()
     );
     run(Command::new("cargo")
@@ -76,6 +79,7 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &naia_root,
         "test/specs",
         "test/npa/Cargo.toml",
+        "naia_npa",
         "target/namako-gate/specs",
     )?;
     gate(
@@ -83,6 +87,7 @@ fn run_all() -> Result<(), Box<dyn std::error::Error>> {
         &naia_root,
         "test/bevy_specs",
         "test/bevy_npa/Cargo.toml",
+        "naia_bevy_npa",
         "target/namako-gate/bevy_specs",
     )?;
     Ok(())
