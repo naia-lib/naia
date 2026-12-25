@@ -45,3 +45,44 @@ impl PlainPacketReceiver {
         self.server_addr.get()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use futures_channel::oneshot;
+
+    use super::*;
+
+    fn receiver_holding(bytes: Vec<u8>) -> PlainPacketReceiver {
+        let (sender, receiver) = async_channel::unbounded::<Box<[u8]>>();
+        sender
+            .try_send(bytes.into_boxed_slice())
+            .expect("test channel is unbounded");
+        let (_addr_sender, addr_receiver) = oneshot::channel();
+        PlainPacketReceiver::new(AddrCell::new(addr_receiver), receiver)
+    }
+
+    /// The transport passes messages up to 1500 bytes
+    /// (`webrtc-unreliable-client`'s `MESSAGE_SIZE`); a 1500-byte server
+    /// message must be delivered whole, never panic the receiver.
+    #[test]
+    fn delivers_a_1500_byte_message_whole() {
+        let mut receiver = receiver_holding(vec![7; 1500]);
+
+        let received = receiver.receive().expect("receive does not error");
+        let received: &[u8] = received.expect("the 1500-byte message is delivered");
+        assert_eq!(received.len(), 1500);
+        assert!(received.iter().all(|&byte| byte == 7));
+    }
+
+    /// A message beyond the transport maximum is refused cleanly
+    /// (dropped, `Ok(None)`), never a panic.
+    #[test]
+    fn refuses_an_oversize_message_without_panicking() {
+        let mut receiver = receiver_holding(vec![9; 1501]);
+
+        let received = receiver
+            .receive()
+            .expect("receive does not error on oversize");
+        assert_eq!(received, None);
+    }
+}
