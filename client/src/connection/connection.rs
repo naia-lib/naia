@@ -6,7 +6,8 @@ use log::{debug, warn};
 use naia_shared::{
     BaseConnection, BitReader, BitWriter, ChannelKinds, ComponentKinds, ConnectionConfig, DiffMask,
     EntityAndGlobalEntityConverter, EntityCommand, EntityEvent, GameInstant, GlobalEntity,
-    GlobalEntityIndex, GlobalEntitySpawner, HostType, Instant, MessageIndex, MessageKinds,
+    GlobalEntityIndex, GlobalEntitySpawner, GlobalRequestId, HostType, Instant, MessageContainer,
+    MessageIndex, MessageKinds,
     PacketType, Protocol, Serde, SerdeErr, StandardHeader, Tick, Timer, UpdateKinds, WorldMutType,
     WorldRefType, MTU_SIZE_BYTES,
 };
@@ -222,11 +223,7 @@ impl Connection {
         }
         // Responses
         for (global_request_id, response) in responses {
-            self.global_request_manager.receive_response(
-                &global_request_id,
-                response,
-                GameInstant::new(now),
-            );
+            self.deliver_response(&global_request_id, response, now);
         }
 
         // Receive World Events
@@ -446,5 +443,90 @@ impl Connection {
 
     pub fn process_received_commands(&mut self) {
         self.base.send.world_manager.process_delivered_commands();
+    }
+
+    /// Hand one arrived reply to the request manager, stamped with its
+    /// arrival instant. The stamp must be in the same clock frame as the
+    /// request deadlines (armed from `time_manager.game_time_now()` when
+    /// the request was created, see `Client::send_request`).
+    fn deliver_response(
+        &mut self,
+        global_request_id: &GlobalRequestId,
+        response: MessageContainer,
+        now: &Instant,
+    ) {
+        self.global_request_manager.receive_response(
+            global_request_id,
+            response,
+            GameInstant::new(now),
+        );
+    }
+}
+
+#[cfg(test)]
+mod arrival_clock_tests {
+    use std::time::Duration;
+
+    use naia_shared::{Message, MessageContainer, Protocol};
+
+    use super::*;
+    use crate::connection::base_time_manager::BaseTimeManager;
+
+    #[derive(Message)]
+    struct ProbeMessage {
+        value: u8,
+    }
+
+    /// nydus-2q0: a reply that arrives on time must land, however long
+    /// the connection has been up. Request deadlines are armed in the
+    /// connection's game-time frame (elapsed since its base clock
+    /// started, wrapping every ~70 minutes), so with the base clock
+    /// 36 minutes in the past a freshly sampled arrival stamp reads
+    /// ~0 — past the half-cycle from the deadline, and the on-time
+    /// reply is dropped as late.
+    #[test]
+    fn on_time_reply_lands_past_35_minutes() {
+        let mut base = BaseTimeManager::new();
+        base.start_instant = Instant::now();
+        base.start_instant.subtract_millis(36 * 60 * 1000);
+        let time_manager = TimeManager::from_parts(
+            Duration::from_millis(100),
+            base,
+            0,
+            GameInstant::new(&Instant::now()),
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        );
+        let protocol = Protocol::builder().build();
+        let config = ConnectionConfig::default();
+        let global_world_manager = GlobalWorldManager::new();
+        let mut connection = Connection::new(
+            &config,
+            &protocol.channel_kinds,
+            time_manager,
+            &global_world_manager,
+            JitterBufferType::Bypass,
+            &protocol.component_kinds,
+        );
+
+        let send_now = connection.time_manager.game_time_now();
+        let (request_id, _) = connection
+            .global_request_manager
+            .create_request_id(Some(Duration::from_secs(30)), send_now)
+            .expect("nonce supply remains");
+
+        connection.deliver_response(
+            &request_id,
+            MessageContainer::new(Box::new(ProbeMessage { value: 7 })),
+            &Instant::now(),
+        );
+
+        assert!(
+            connection.global_request_manager.has_response(&request_id),
+            "on-time reply dropped as late: arrival stamped in the wrong clock"
+        );
     }
 }
