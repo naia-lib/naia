@@ -7,9 +7,8 @@ use naia_shared::{
     BaseConnection, BitReader, BitWriter, ChannelKinds, ComponentKinds, ConnectionConfig, DiffMask,
     EntityAndGlobalEntityConverter, EntityCommand, EntityEvent, GameInstant, GlobalEntity,
     GlobalEntityIndex, GlobalEntitySpawner, GlobalRequestId, HostType, Instant, MessageContainer,
-    MessageIndex, MessageKinds,
-    PacketType, Protocol, Serde, SerdeErr, StandardHeader, Tick, Timer, UpdateKinds, WorldMutType,
-    WorldRefType, MTU_SIZE_BYTES,
+    MessageIndex, MessageKinds, PacketType, Protocol, Serde, SerdeErr, StandardHeader, Tick, Timer,
+    UpdateKinds, WorldMutType, WorldRefType, MTU_SIZE_BYTES,
 };
 
 use crate::{
