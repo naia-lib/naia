@@ -452,7 +452,11 @@ impl Connection {
     /// Stamping a freshly sampled `Instant` instead would read ~0 and
     /// drop on-time replies once the connection clock passes the
     /// half-cycle (~35 minutes; nydus-2q0).
-    fn deliver_response(&mut self, global_request_id: &GlobalRequestId, response: MessageContainer) {
+    fn deliver_response(
+        &mut self,
+        global_request_id: &GlobalRequestId,
+        response: MessageContainer,
+    ) {
         let arrival = self.time_manager.game_time_now();
         self.global_request_manager
             .receive_response(global_request_id, response, arrival);
