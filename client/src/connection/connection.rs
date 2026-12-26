@@ -5,9 +5,9 @@ use log::{debug, warn};
 
 use naia_shared::{
     BaseConnection, BitReader, BitWriter, ChannelKinds, ComponentKinds, ConnectionConfig, DiffMask,
-    EntityAndGlobalEntityConverter, EntityCommand, EntityEvent, GameInstant, GlobalEntity,
-    GlobalEntityIndex, GlobalEntitySpawner, GlobalRequestId, HostType, Instant, MessageContainer,
-    MessageIndex, MessageKinds, PacketType, Protocol, Serde, SerdeErr, StandardHeader, Tick, Timer,
+    EntityAndGlobalEntityConverter, EntityCommand, EntityEvent, GlobalEntity, GlobalEntityIndex,
+    GlobalEntitySpawner, GlobalRequestId, HostType, Instant, MessageContainer, MessageIndex,
+    MessageKinds, PacketType, Protocol, Serde, SerdeErr, StandardHeader, Tick, Timer,
     UpdateKinds, WorldMutType, WorldRefType, MTU_SIZE_BYTES,
 };
 
@@ -466,7 +466,7 @@ impl Connection {
 mod arrival_clock_tests {
     use std::time::Duration;
 
-    use naia_shared::{Message, MessageContainer, Protocol};
+    use naia_shared::{GameInstant, Message, MessageContainer, Protocol};
 
     use super::*;
     use crate::connection::base_time_manager::BaseTimeManager;
