@@ -223,7 +223,7 @@ impl Connection {
         }
         // Responses
         for (global_request_id, response) in responses {
-            self.deliver_response(&global_request_id, response, now);
+            self.deliver_response(&global_request_id, response);
         }
 
         // Receive World Events
@@ -446,20 +446,16 @@ impl Connection {
     }
 
     /// Hand one arrived reply to the request manager, stamped with its
-    /// arrival instant. The stamp must be in the same clock frame as the
-    /// request deadlines (armed from `time_manager.game_time_now()` when
-    /// the request was created, see `Client::send_request`).
-    fn deliver_response(
-        &mut self,
-        global_request_id: &GlobalRequestId,
-        response: MessageContainer,
-        now: &Instant,
-    ) {
-        self.global_request_manager.receive_response(
-            global_request_id,
-            response,
-            GameInstant::new(now),
-        );
+    /// arrival instant. The stamp is the connection's own game time —
+    /// the same clock frame the request deadlines are armed in
+    /// (`Client::send_request` bases them on `time_manager.game_time_now()`).
+    /// Stamping a freshly sampled `Instant` instead would read ~0 and
+    /// drop on-time replies once the connection clock passes the
+    /// half-cycle (~35 minutes; nydus-2q0).
+    fn deliver_response(&mut self, global_request_id: &GlobalRequestId, response: MessageContainer) {
+        let arrival = self.time_manager.game_time_now();
+        self.global_request_manager
+            .receive_response(global_request_id, response, arrival);
     }
 }
 
@@ -521,7 +517,6 @@ mod arrival_clock_tests {
         connection.deliver_response(
             &request_id,
             MessageContainer::new(Box::new(ProbeMessage { value: 7 })),
-            &Instant::now(),
         );
 
         assert!(
