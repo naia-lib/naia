@@ -5,6 +5,9 @@ use async_channel::Receiver;
 use super::addr_cell::AddrCell;
 use crate::{error::NaiaClientSocketError, server_addr::ServerAddr};
 
+/// Largest message the transport passes to this receiver.
+const MAX_MESSAGE_SIZE: usize = 1500;
+
 /// Handles receiving messages from the Server through a given Client Socket
 #[derive(Clone)]
 pub struct PlainPacketReceiver {
@@ -21,7 +24,7 @@ impl PlainPacketReceiver {
         PlainPacketReceiver {
             server_addr,
             receiver_channel: Arc::new(Mutex::new(receiver_channel)),
-            receive_buffer: vec![0; 1472],
+            receive_buffer: vec![0; MAX_MESSAGE_SIZE],
         }
     }
 }
@@ -32,6 +35,11 @@ impl PlainPacketReceiver {
         if let Ok(receiver) = self.receiver_channel.lock() {
             if let Ok(bytes) = receiver.try_recv() {
                 let length = bytes.len();
+                if length > self.receive_buffer.len() {
+                    // Beyond the transport maximum: refuse the message
+                    // instead of panicking on the copy.
+                    return Ok(None);
+                }
                 self.receive_buffer[..length].clone_from_slice(&bytes);
                 return Ok(Some(&self.receive_buffer[..length]));
             }
