@@ -437,6 +437,16 @@ mod tests {
     }
 
     #[test]
+    fn this_repository_is_clean() {
+        let manifest_dir = env::var("CARGO_MANIFEST_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+        let root = resolve(&manifest_dir.join("../.."));
+        let report = check(&root).unwrap();
+        assert!(report.clean, "{}", report.text);
+    }
+
+    #[test]
     fn split_lines_splits_every_boundary() {
         assert_eq!(split_lines("a\nb\r\nc\rd"), vec!["a", "b", "c", "d"]);
         assert_eq!(split_lines("a\n"), vec!["a"]);

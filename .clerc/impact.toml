@@ -256,10 +256,7 @@ argv = ["cargo", "check", "--workspace", "--all-targets", "--keep-going"]
 
 [[leg]]
 checks = ["lint:public-paths"]
-required_argv = [
-  ["cargo", "build", "-p", "naia-ci-checks", "--bin", "check_no_escaping_path_deps"],
-  ["cargo", "run", "-p", "naia-ci-checks", "--bin", "check_no_escaping_path_deps", "--", "--root", "."],
-]
+argv = ["cargo", "test", "-p", "naia-ci-checks", "--bin", "check_no_escaping_path_deps", "--no-fail-fast"]
 credit_scope = "tree"
 
 [[leg]]
