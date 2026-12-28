@@ -375,7 +375,8 @@ impl MainServer {
         // identity, so sending them to an address a fresh session now owns
         // would tear the fresh client down. Send only while the address
         // still names this user.
-        if let Some(address) = self.user_address(*user_key)
+        if let Some(address) = self
+            .user_address(*user_key)
             .filter(|address| self.user_connections.get(address) == Some(user_key))
         {
             // Send multiple times for reliability (like client does)
