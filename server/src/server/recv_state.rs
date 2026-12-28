@@ -308,7 +308,7 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
     /// Recv-side periodic disconnect scan (step 4-F.naia.c.2b).
     /// Pure recv-only — touches only `self.timeout_timer`,
     /// `self.recv_user_connections`, `self.outstanding_disconnects`.
-    fn handle_disconnects(&mut self) {
+    pub(crate) fn handle_disconnects(&mut self) {
         if self.timeout_timer.ringing() {
             self.timeout_timer.reset();
             let now = naia_shared::Instant::now();
