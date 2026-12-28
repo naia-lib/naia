@@ -313,7 +313,7 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
             self.timeout_timer.reset();
             let now = naia_shared::Instant::now();
             let mut user_disconnects: Vec<UserKey> = Vec::new();
-            for recv_conn in self.recv_user_connections.values() {
+            for recv_conn in self.recv_user_connections.values_mut() {
                 if recv_conn.should_drop() && !recv_conn.manual_disconnect {
                     // Post-Connected liveness marker (Usher 42587 fork (a)):
                     // name the silent side at the drop decision.
@@ -324,6 +324,11 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
                         recv_conn.last_inbound_at.elapsed(&now).as_secs(),
                         recv_conn.shared.outbound_packets_sent()
                     );
+                    // Mark the connection so a kick for the same user in
+                    // the same pass dedupes at `user_queue_disconnect`
+                    // instead of queueing a second disconnect whose
+                    // drain would panic in `user_delete` (nydus-4pu).
+                    recv_conn.manual_disconnect = true;
                     user_disconnects.push(recv_conn.user_key);
                 }
             }
