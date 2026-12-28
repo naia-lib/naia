@@ -478,8 +478,7 @@ mod truncated_ping_tests {
         // boundary and does not ring).
         let mut config = ServerConfig::default();
         config.connection.disconnection_timeout_duration = std::time::Duration::ZERO;
-        let mut server =
-            InternalWorldServer::<u64>::new(config, Protocol::builder().build());
+        let mut server = InternalWorldServer::<u64>::new(config, Protocol::builder().build());
         let address: SocketAddr = "127.0.0.1:9999".parse().unwrap();
         let user_key = UserKey::from_u64(77);
 
