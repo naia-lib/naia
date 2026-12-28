@@ -54,9 +54,9 @@ impl ConditionedPacketReceiver {
     /// # Panics
     ///
     /// Panics once the poll counter exhausts `u64`.
-    // `Err` is currently unreachable, but callers branch on it so a
-    // persistently-failing channel cannot trap a drain loop; keep the
-    // signature fallible.
+    // A closed channel (receive task ended) or an error item surfaces
+    // as `Err`: callers branch on it so a dead channel cannot read as
+    // "no packets" forever (nydus-njk).
     #[expect(
         clippy::expect_used,
         reason = "a u64 poll counter cannot exhaust; a wrapped counter would misorder delayed packets"
@@ -76,40 +76,57 @@ impl ConditionedPacketReceiver {
                 .poll
                 .checked_add(u64::from(delay))
                 .expect("ConditionedPacketReceiver poll count exhausted");
-            while let Ok(result) = self.channel_receiver.try_recv() {
-                match result {
-                    Ok(packet) => {
+            let mut closed = false;
+            loop {
+                match self.channel_receiver.try_recv() {
+                    Ok(Ok(packet)) => {
                         self.poll_queue.push(due, packet);
                     }
-                    Err(_) => {
-                        break; //TODO: Handle error here
+                    Ok(Err(error)) => return Err(error),
+                    Err(smol::channel::TryRecvError::Closed) => {
+                        closed = true;
+                        break;
                     }
+                    Err(smol::channel::TryRecvError::Empty) => break,
                 }
             }
             if let Some((address, payload)) = self.poll_queue.pop_due(self.poll) {
                 return Ok(Some((address, self.last_payload.insert(payload))));
             }
+            if closed {
+                return Err(NaiaServerSocketError::receiver_closed());
+            }
             return Ok(None);
         }
-        while let Ok(result) = self.channel_receiver.try_recv() {
-            match result {
-                Ok(packet) => {
+        let mut closed = false;
+        loop {
+            match self.channel_receiver.try_recv() {
+                Ok(Ok(packet)) => {
                     link_condition_logic::process_packet(
                         &self.link_conditioner_config,
                         &mut self.time_queue,
                         packet,
                     );
                 }
-                Err(_) => {
-                    break; //TODO: Handle error here
+                Ok(Err(error)) => return Err(error),
+                Err(smol::channel::TryRecvError::Closed) => {
+                    closed = true;
+                    break;
                 }
+                Err(smol::channel::TryRecvError::Empty) => break,
             }
         }
 
         let now = Instant::now();
         match self.time_queue.pop_item(&now) {
             Some((address, payload)) => Ok(Some((address, self.last_payload.insert(payload)))),
-            None => Ok(None),
+            None => {
+                if closed {
+                    Err(NaiaServerSocketError::receiver_closed())
+                } else {
+                    Ok(None)
+                }
+            }
         }
     }
 }

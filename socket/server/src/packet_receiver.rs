@@ -96,16 +96,22 @@ impl PlainPacketReceiver {
     }
 
     /// Receives a packet from the Server Socket
-    // `Err` is currently unreachable, but callers branch on it so a
-    // persistently-failing channel cannot trap a drain loop; keep the
-    // signature fallible.
+    ///
+    /// A closed channel means the receive task has ended, and a
+    /// transport error item means the receive failed: both surface as
+    /// `Err` (callers branch on it so a dead channel cannot trap a
+    /// drain loop, and cannot read as "no packets" forever)
+    /// (nydus-njk). Only an empty channel reads as `Ok(None)`.
     pub fn receive(&mut self) -> Result<Option<(SocketAddr, &[u8])>, NaiaServerSocketError> {
         match self.channel_receiver.try_recv() {
-            Ok(result) => match result {
-                Ok((address, payload)) => Ok(Some((address, self.last_payload.insert(payload)))),
-                Err(_) => Ok(None),
-            },
-            Err(_) => Ok(None),
+            Ok(Ok((address, payload))) => {
+                Ok(Some((address, self.last_payload.insert(payload))))
+            }
+            Ok(Err(error)) => Err(error),
+            Err(smol::channel::TryRecvError::Closed) => {
+                Err(NaiaServerSocketError::receiver_closed())
+            }
+            Err(smol::channel::TryRecvError::Empty) => Ok(None),
         }
     }
 }
