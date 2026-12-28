@@ -13,7 +13,7 @@ Normative keywords: **MUST**, **MUST NOT**, **MAY**, **SHOULD**.
 - **Tick events**: Events describing connection/tick/session-level happenings (if any are exposed to the client).
 - **Receive step**: Ingesting packets from the transport into Naia’s internal packet buffer.
 - **Process step**: Processing all buffered packets, applying protocol semantics, and producing new pending events / applying replicated state changes.
-- **Drain**: Reading events such that they are removed from the pending queue (pure read+remove).
+- **Drain**: Reading events such that they are removed from the pending queue (pure read+remove; the tick drain also advances the tick — see [client-events-02]).
 - **Tick**: Client tick as defined in `04_time_ticks_commands.spec.md`. (Wrap-safe ordering applies.)
 - **InScope(C,E)** / **OutOfScope(C,E)**: Whether entity `E` exists in client `C`’s local world (see `06_entity_scopes.spec.md`).
 - **Entity lifetime**: scope enter → scope leave, with the ≥1 tick out-of-scope rule (see entity suite).
@@ -62,7 +62,7 @@ The *names* above reflect the current API. The **semantics** below are the contr
   - MUST NOT receive packets
   - MUST NOT process packets
   - MUST have no side effects besides removing drained events from the pending queue
-- `take_tick_events()` MUST NOT receive or process packets, but advancing the tick clocks to `now` — producing any tick events that fires, and releasing jitter-buffered packets whose delay has elapsed at the tick boundary — is its documented purpose, not a drain side effect. (Corrected 2026-12-27, nydus-4pu audit; mirrors [server-events-02].)
+- `take_tick_events()` MUST NOT receive packets from the transport, but advancing the tick clocks to `now` — producing any tick events that fires, and releasing buffered packets under de-jitter (at tick boundaries, or on every call in Bypass jitter mode) — is its documented purpose, not a drain side effect. (Corrected 2026-12-27, nydus-4pu audit; mirrors [server-events-02].)
 
 ---
 
@@ -75,7 +75,7 @@ The *names* above reflect the current API. The **semantics** below are the contr
 **Rule:** Draining a given event stream MUST remove those events from the pending queue, and subsequent drains without an intervening Process step producing new pending events MUST return empty.
 
 - Draining twice “back-to-back” MUST NOT return the same event twice.
-- Draining does not advance time/tick and does not trigger receive/process.
+- Draining world events does not advance time/tick and does not trigger receive/process; the tick drain advances the tick per [client-events-02].
 
 **Test obligations:**
 - `TODO: client_events_api::drain_is_destructive_and_idempotent_no_replay`

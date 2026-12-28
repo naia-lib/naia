@@ -472,10 +472,12 @@ mod truncated_ping_tests {
         use crate::connection::connection::new_connection_pair;
         use crate::user::{UserKey, WorldUser};
 
-        // Zero disconnection timeouts: both timers ring unconditionally,
-        // including under the frozen `test_time` clock (where
-        // `ring_manual` alone lands exactly on the `elapsed > duration`
-        // boundary and does not ring).
+        // Zero disconnection timeouts: under the frozen `test_time` clock
+        // both timers then ring deterministically (where `ring_manual`
+        // alone lands exactly on the `elapsed > duration` boundary and
+        // does not ring). Under the native/wasm clocks a zero timer rings
+        // once any positive time has elapsed, which the setup between
+        // `ring_manual` and the scan guarantees in practice.
         let mut config = ServerConfig::default();
         config.connection.disconnection_timeout_duration = std::time::Duration::ZERO;
         let mut server = InternalWorldServer::<u64>::new(config, Protocol::builder().build());
