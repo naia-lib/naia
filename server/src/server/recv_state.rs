@@ -453,4 +453,73 @@ mod truncated_ping_tests {
             "no pong is owed for a ping_index never decoded",
         );
     }
+
+    /// nydus-4pu: a timeout and a kick for the same player in one pass must
+    /// queue exactly one disconnect. The timeout scan runs first (the
+    /// player went silent), then the kick lands before the drain.
+    /// Pre-cure the scan did not set `manual_disconnect`, so the kick
+    /// queued a second entry and the drain's second `user_disconnect`
+    /// panicked in `user_delete`, dropping every player on the server.
+    #[test]
+    fn timeout_then_kick_queues_exactly_one_disconnect() {
+        use naia_shared::{BigMapKey, DisconnectReason};
+
+        use crate::connection::connection::new_connection_pair;
+        use crate::user::{UserKey, WorldUser};
+
+        let mut server =
+            InternalWorldServer::<u64>::new(ServerConfig::default(), Protocol::builder().build());
+        let address: SocketAddr = "127.0.0.1:9999".parse().unwrap();
+        let user_key = UserKey::from_u64(77);
+
+        let (mut recv_conn, _send_conn) = {
+            let cfg = &server.shared.server_config;
+            let gwm = server.shared.global_world_manager.read();
+            new_connection_pair(
+                &cfg.connection,
+                &cfg.ping,
+                &address,
+                user_key,
+                &server.shared.channel_kinds,
+                &gwm,
+                cfg.max_replicated_entities as usize,
+            )
+        };
+        recv_conn.timeout_timer.ring_manual();
+        server
+            .recv
+            .state
+            .recv_user_connections
+            .insert(address, recv_conn);
+        server
+            .sim_handle
+            .state
+            .user_store
+            .insert(user_key, WorldUser::new(address));
+
+        // The timeout scan fires first and queues the TimedOut disconnect.
+        server.recv.state.timeout_timer.ring_manual();
+        server.recv.state.handle_disconnects();
+        let outstanding = &server.recv.state.outstanding_disconnects;
+        assert_eq!(
+            outstanding.len(),
+            1,
+            "timeout scan must queue exactly one disconnect, got: {outstanding:?}"
+        );
+        assert!(
+            matches!(outstanding[0].1, DisconnectReason::TimedOut),
+            "the queued disconnect must be the timeout, got: {:?}",
+            outstanding[0].1
+        );
+
+        // A kick for the same player in the same pass queues nothing more:
+        // one disconnect total, so the drain cannot panic on a second.
+        server.user_queue_disconnect(user_key, DisconnectReason::Kicked);
+        assert_eq!(
+            server.recv.state.outstanding_disconnects.len(),
+            1,
+            "timeout+kick in one pass must queue exactly one disconnect, got: {:?}",
+            server.recv.state.outstanding_disconnects
+        );
+    }
 }
