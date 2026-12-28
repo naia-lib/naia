@@ -104,9 +104,7 @@ impl PlainPacketReceiver {
     /// (nydus-njk). Only an empty channel reads as `Ok(None)`.
     pub fn receive(&mut self) -> Result<Option<(SocketAddr, &[u8])>, NaiaServerSocketError> {
         match self.channel_receiver.try_recv() {
-            Ok(Ok((address, payload))) => {
-                Ok(Some((address, self.last_payload.insert(payload))))
-            }
+            Ok(Ok((address, payload))) => Ok(Some((address, self.last_payload.insert(payload)))),
             Ok(Err(error)) => Err(error),
             Err(smol::channel::TryRecvError::Closed) => {
                 Err(NaiaServerSocketError::receiver_closed())

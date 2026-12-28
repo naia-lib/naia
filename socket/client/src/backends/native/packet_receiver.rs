@@ -98,8 +98,7 @@ mod tests {
         let (sender, receiver) = async_channel::unbounded::<Box<[u8]>>();
         drop(sender);
         let (_addr_sender, addr_receiver) = oneshot::channel();
-        let mut receiver =
-            PlainPacketReceiver::new(AddrCell::new(addr_receiver), receiver);
+        let mut receiver = PlainPacketReceiver::new(AddrCell::new(addr_receiver), receiver);
 
         let result = receiver.receive();
         assert!(
