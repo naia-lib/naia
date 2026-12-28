@@ -472,8 +472,14 @@ mod truncated_ping_tests {
         use crate::connection::connection::new_connection_pair;
         use crate::user::{UserKey, WorldUser};
 
+        // Zero disconnection timeouts: both timers ring unconditionally,
+        // including under the frozen `test_time` clock (where
+        // `ring_manual` alone lands exactly on the `elapsed > duration`
+        // boundary and does not ring).
+        let mut config = ServerConfig::default();
+        config.connection.disconnection_timeout_duration = std::time::Duration::ZERO;
         let mut server =
-            InternalWorldServer::<u64>::new(ServerConfig::default(), Protocol::builder().build());
+            InternalWorldServer::<u64>::new(config, Protocol::builder().build());
         let address: SocketAddr = "127.0.0.1:9999".parse().unwrap();
         let user_key = UserKey::from_u64(77);
 
