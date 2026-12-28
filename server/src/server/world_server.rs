@@ -4217,6 +4217,28 @@ mod forbidden_entity_event_tests {
             .insert(fresh_key, WorldUser::new(address));
         server.commit_pending_send_state_updates();
 
+        // A late kick addressed to the OLD user must not mark or queue
+        // against the fresh connection (the flag is the disconnect
+        // dedupe; marking the fresh conn would zombie it and queue a
+        // second delete for the old key).
+        server.user_queue_disconnect(old_key, DisconnectReason::Kicked);
+        assert_eq!(
+            server.recv.state.outstanding_disconnects.len(),
+            1,
+            "late kick for the old user must not queue a second disconnect, got: {:?}",
+            server.recv.state.outstanding_disconnects
+        );
+        assert!(
+            !server
+                .recv
+                .state
+                .recv_user_connections
+                .get(&address)
+                .expect("fresh recv half present")
+                .manual_disconnect,
+            "fresh conn must not be marked manual_disconnect by the old user's kick"
+        );
+
         // Drain exactly as `process_disconnects` does.
         let outstanding = std::mem::take(&mut server.recv.state.outstanding_disconnects);
         for (key, reason) in outstanding {
