@@ -1055,11 +1055,25 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
         // 4-E.2e: send-side removal routes through the SendStateUpdate
         // queue so the coordinator never reaches into the send-side
         // map; drained inline below for same-cycle visibility.
-        self.recv.state.recv_user_connections.remove(&user_addr);
+        // Identity guard (nydus-ggs): a fresh session may have finalized
+        // at this address since the disconnect was queued. Remove the
+        // recv half only when it still belongs to the disconnecting user.
+        let recv_owned = self
+            .recv
+            .state
+            .recv_user_connections
+            .get(&user_addr)
+            .is_some_and(|conn| conn.user_key == user_key);
+        if recv_owned {
+            self.recv.state.recv_user_connections.remove(&user_addr);
+        }
         self.shared
             .pending_send_state_updates
             .lock()
-            .push(crate::server::SendStateUpdate::ConnectionRemoved(user_addr));
+            .push(crate::server::SendStateUpdate::ConnectionRemoved(
+                user_addr,
+                user_key,
+            ));
         self.commit_pending_send_state_updates();
 
         // Drop this user's entire per-user priority layer so entries never

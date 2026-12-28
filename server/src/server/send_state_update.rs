@@ -17,9 +17,12 @@
 //!   recv thread (that map is send-thread-exclusive in pipeline mode), so
 //!   it travels through the queue.
 //!
-//! * `ConnectionRemoved(addr)` — pushed from the disconnect path. The
-//!   apply step drops the matching `SendConnection` from
-//!   `send_user_connections`. The recv side and the coordinator-owned
+//! * `ConnectionRemoved(addr, user_key)` — pushed from the disconnect
+//!   path. The apply step drops the `SendConnection` at `addr` only when
+//!   it still belongs to `user_key`: a fresh session may have finalized
+//!   at the same address before the drain, and its send half must
+//!   survive the old session's removal (nydus-ggs). The recv side and
+//!   the coordinator-owned
 //!   `shared.connection_shared` map are torn down directly on the
 //!   coordinator thread (it owns those).
 //!
@@ -37,6 +40,7 @@
 use std::net::SocketAddr;
 
 use crate::connection::SendConnection;
+use crate::user::UserKey;
 
 /// Recv-side → send-side handoff event.
 ///
@@ -47,6 +51,8 @@ pub enum SendStateUpdate {
     ConnectionAdded(SocketAddr, Box<SendConnection>),
 
     /// A connection was torn down on the coordinator thread; drop the
-    /// matching `SendConnection` from `SendState.send_user_connections`.
-    ConnectionRemoved(SocketAddr),
+    /// matching `SendConnection` from `SendState.send_user_connections`
+    /// — but only when the entry at the address still belongs to this
+    /// user (see module docs).
+    ConnectionRemoved(SocketAddr, UserKey),
 }

@@ -566,8 +566,20 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
                         .send_user_connections
                         .insert(addr, *send_conn);
                 }
-                SendStateUpdate::ConnectionRemoved(addr) => {
-                    self.send.state.send_user_connections.remove(&addr);
+                SendStateUpdate::ConnectionRemoved(addr, user_key) => {
+                    // Identity guard (nydus-ggs): a fresh session may
+                    // have finalized at this address since the removal
+                    // was queued; drop the send half only when it still
+                    // belongs to the disconnecting user.
+                    let owned = self
+                        .send
+                        .state
+                        .send_user_connections
+                        .get(&addr)
+                        .is_some_and(|conn| conn.user_key == user_key);
+                    if owned {
+                        self.send.state.send_user_connections.remove(&addr);
+                    }
                 }
             }
         }
