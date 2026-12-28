@@ -82,6 +82,23 @@ mod tests {
         assert!(received.iter().all(|&byte| byte == 7));
     }
 
+    /// A closed channel means the receive task has ended (panic or
+    /// exit): it must surface as an error, never read as "no packet".
+    #[test]
+    fn closed_channel_is_an_error_not_no_packet() {
+        let (sender, receiver) = async_channel::unbounded::<Box<[u8]>>();
+        drop(sender);
+        let (_addr_sender, addr_receiver) = oneshot::channel();
+        let mut receiver =
+            PlainPacketReceiver::new(AddrCell::new(addr_receiver), receiver);
+
+        let result = receiver.receive();
+        assert!(
+            result.is_err(),
+            "closed receive channel must error, got: {result:?}"
+        );
+    }
+
     /// A message beyond the transport maximum is refused cleanly
     /// (dropped, `Ok(None)`), never a panic.
     #[test]

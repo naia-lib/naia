@@ -109,3 +109,48 @@ impl PlainPacketReceiver {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::net::SocketAddr;
+
+    use smol::channel;
+
+    use super::*;
+
+    fn addr() -> SocketAddr {
+        "127.0.0.1:7777".parse().expect("test address parses")
+    }
+
+    /// A closed channel means the receive task has ended (panic or
+    /// exit): it must surface as an error, never read as "no packets".
+    #[test]
+    fn closed_channel_is_an_error_not_no_packet() {
+        let (sender, receiver) = channel::unbounded();
+        drop(sender);
+        let mut packet_receiver = PlainPacketReceiver::new(receiver);
+
+        let result = packet_receiver.receive();
+        assert!(
+            result.is_err(),
+            "closed receive channel must error, got: {result:?}"
+        );
+    }
+
+    /// A transport error item on the channel must propagate, not be
+    /// swallowed as "no packet".
+    #[test]
+    fn error_item_propagates() {
+        let (sender, receiver) = channel::unbounded();
+        sender
+            .try_send(Err(NaiaServerSocketError::SendError(addr())))
+            .expect("test channel is unbounded");
+        let mut packet_receiver = PlainPacketReceiver::new(receiver);
+
+        let result = packet_receiver.receive();
+        assert!(
+            result.is_err(),
+            "error item must propagate, got: {result:?}"
+        );
+    }
+}
