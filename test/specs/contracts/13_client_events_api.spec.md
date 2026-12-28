@@ -57,12 +57,12 @@ The *names* above reflect the current API. The **semantics** below are the contr
 ### [client-events-02] — Drains are pure read+remove
 
 **Obligations:**
-- **t1**: Drains are pure read+remove.
-- `take_world_events()` and `take_tick_events()` MUST be pure drains:
+- **t1**: Drains are pure read+remove, except tick advancement in the tick drain.
+- `take_world_events()` MUST be a pure drain:
   - MUST NOT receive packets
   - MUST NOT process packets
-  - MUST NOT advance tick
   - MUST have no side effects besides removing drained events from the pending queue
+- `take_tick_events()` MUST NOT receive or process packets, but advancing the tick clocks to `now` — producing any tick events that fires, and releasing jitter-buffered packets whose delay has elapsed at the tick boundary — is its documented purpose, not a drain side effect. (Corrected 2026-12-27, nydus-4pu audit; mirrors [server-events-02].)
 
 ---
 
