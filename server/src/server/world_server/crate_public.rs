@@ -1067,13 +1067,9 @@ impl<E: Copy + Eq + Hash + Send + Sync> InternalWorldServer<E> {
         if recv_owned {
             self.recv.state.recv_user_connections.remove(&user_addr);
         }
-        self.shared
-            .pending_send_state_updates
-            .lock()
-            .push(crate::server::SendStateUpdate::ConnectionRemoved(
-                user_addr,
-                user_key,
-            ));
+        self.shared.pending_send_state_updates.lock().push(
+            crate::server::SendStateUpdate::ConnectionRemoved(user_addr, user_key),
+        );
         self.commit_pending_send_state_updates();
 
         // Drop this user's entire per-user priority layer so entries never

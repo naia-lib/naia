@@ -396,12 +396,12 @@ impl MainServer {
 
         if let Some(user_addr) = user.address_opt() {
             info!("deleting authenticated user for {}", user.address());
-            // Identity guard (nydus-ggs): a fresh session may have finalized
-        // at this address since the disconnect was queued; drop the
-        // address mapping only when it still names the disconnecting user.
-        if self.user_connections.get(&user_addr) == Some(&user_key) {
-            self.user_connections.remove(&user_addr);
-        }
+                // Identity guard (nydus-ggs): a fresh session may have finalized
+            // at this address since the disconnect was queued; drop the
+            // address mapping only when it still names the disconnecting user.
+            if self.user_connections.get(&user_addr) == Some(&user_key) {
+                self.user_connections.remove(&user_addr);
+            }
         }
 
         self.handshake_manager

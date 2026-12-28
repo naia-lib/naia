@@ -4175,7 +4175,10 @@ mod forbidden_entity_event_tests {
             .shared
             .pending_send_state_updates
             .lock()
-            .push(SendStateUpdate::ConnectionAdded(address, Box::new(old_send)));
+            .push(SendStateUpdate::ConnectionAdded(
+                address,
+                Box::new(old_send),
+            ));
         server
             .sim_handle
             .state
