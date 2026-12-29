@@ -854,6 +854,8 @@ snapshot, and falls back to the oldest retained snapshot rather than returning
 Eviction age is computed in wrapping u16 tick space, so snapshots recorded
 across a tick wrap (65535 -> 0) survive until genuinely older than
 `max_ticks`, instead of reading ~2^32 ticks old and evicting the whole buffer.
+(Ages are u16-wrapping: a recording gap of a full 65536+ ticks reads young
+again, so record at least once per tick epoch for the bound to hold.)
 
 ### Component filtering
 
