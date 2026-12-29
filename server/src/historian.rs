@@ -208,3 +208,50 @@ impl Historian {
         self.snapshots.is_empty()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use naia_shared::world::test_world::{IdentityConverter, TestWorld};
+
+    use super::Historian;
+    use crate::world::global_world_manager::GlobalWorldManager;
+
+    #[test]
+    fn snapshots_recorded_across_tick_wrap_survive() {
+        let mut historian = Historian::new(64);
+        let global_world_manager = GlobalWorldManager::new();
+        let converter = IdentityConverter;
+        let world = TestWorld::new();
+
+        // Record 36 ticks up to the u16 wrap, then 11 past it: 47 snapshots,
+        // none older than max_ticks=64, so none may evict.
+        for tick in 65_500u32..=65_535 {
+            historian.record_tick(
+                tick as u16,
+                &global_world_manager,
+                &converter,
+                &world,
+            );
+        }
+        for tick in 0u16..=10 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+
+        assert_eq!(historian.len(), 47);
+        assert!(historian.snapshot_at_tick(65_500).is_some());
+        assert!(historian.snapshot_at_tick(65_535).is_some());
+        assert!(historian.snapshot_at_tick(0).is_some());
+        assert!(historian.snapshot_at_tick(10).is_some());
+
+        // Advance to tick 100: only snapshots with age <= 64 survive, i.e.
+        // ticks 36..=100 after the wrap; every pre-wrap snapshot is gone.
+        for tick in 11u16..=100 {
+            historian.record_tick(tick, &global_world_manager, &converter, &world);
+        }
+        assert_eq!(historian.len(), 65);
+        assert!(historian.snapshot_at_tick(65_535).is_none());
+        assert!(historian.snapshot_at_tick(35).is_none());
+        assert!(historian.snapshot_at_tick(36).is_some());
+        assert!(historian.snapshot_at_tick(100).is_some());
+    }
+}
