@@ -101,7 +101,11 @@ fn a_buffered_update_is_drained_and_applied_to_the_world() {
 
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
 
     assert_eq!(
         taken.len(),
@@ -190,7 +194,11 @@ fn updates_of_other_kinds_are_left_in_the_buffer() {
 
     let ghosts = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         ghosts.is_empty(),
         "a Wraith update must not answer a Ghost drain"
@@ -206,7 +214,11 @@ fn updates_of_other_kinds_are_left_in_the_buffer() {
 
     let wraiths = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Wraith>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Wraith>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert_eq!(
         wraiths.len(),
         1,
@@ -225,11 +237,19 @@ fn a_drained_update_is_not_returned_a_second_time() {
         .insert_received_update(1, owned, full_update(&fx.kinds, &Ghost::new_complete(5)));
     let _ = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
 
     let again = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         again.is_empty(),
         "a drained update must not be re-applied later"
@@ -251,7 +271,11 @@ fn an_update_for_an_unmapped_entity_is_buffered_until_materialized() {
 
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         taken.is_empty(),
         "an update for an unknown entity yields nothing yet"
@@ -263,7 +287,11 @@ fn an_update_for_an_unmapped_entity_is_buffered_until_materialized() {
     fx.adopt_remote(&mut world, 99);
     let materialized = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert_eq!(
         materialized.len(),
         1,
@@ -293,13 +321,21 @@ fn a_buffered_update_for_an_unknown_entity_never_applies_to_another_entity() {
 
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(taken.is_empty(), "nothing applied before materialization");
 
     fx.adopt_remote(&mut world, 7);
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         taken.is_empty(),
         "the stale update for 99 must not surface as 7's update"
@@ -366,7 +402,11 @@ fn a_malformed_update_is_dropped_by_both_apply_paths() {
     fx.manager.insert_received_update(9, owned, malformed());
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         taken.is_empty(),
         "a malformed update must not survive the early drain"
@@ -417,7 +457,11 @@ fn an_update_for_a_paused_entity_is_ignored() {
     // Early drain must not apply to a paused entity.
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert!(
         taken.is_empty(),
         "a paused entity's update must not apply through the drain"
@@ -449,7 +493,11 @@ fn an_update_for_a_paused_entity_is_ignored() {
         .insert_received_update(10, owned, full_update(&fx.kinds, &Ghost::new_complete(42)));
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     assert_eq!(
         taken.len(),
         1,
@@ -478,7 +526,11 @@ fn updates_are_applied_in_buffer_order() {
 
     let taken = fx
         .manager
-        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(&IdentityConverter, &mut world, &|_| true);
+        .take_received_updates_of_kind::<u64, TestWorld, Ghost>(
+            &IdentityConverter,
+            &mut world,
+            &|_| true,
+        );
     let series: Vec<(u16, u8)> = taken.iter().map(|(t, _, r)| (*t, *r.value)).collect();
     assert_eq!(
         series,

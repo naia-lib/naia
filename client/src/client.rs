@@ -2103,8 +2103,9 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         // The client manager carries no user key (0); its
         // `client_write_accepted` is the default-accept impl, so server
         // writes apply exactly as before.
-        let write_checker =
-            |global_entity: GlobalEntity| global_world_manager.client_write_accepted(0, global_entity);
+        let write_checker = |global_entity: GlobalEntity| {
+            global_world_manager.client_write_accepted(0, global_entity)
+        };
         connection
             .base
             .send

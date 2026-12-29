@@ -741,8 +741,7 @@ mod write_authority_tests {
             public_e,
             GlobalEntityRecord::new(EntityOwner::Client(user(1))),
         );
-        gwm.entity_records.get_mut(&public_e).unwrap().owner =
-            EntityOwner::ClientPublic(user(1));
+        gwm.entity_records.get_mut(&public_e).unwrap().owner = EntityOwner::ClientPublic(user(1));
 
         for e in [private_e, public_e] {
             assert!(gwm.user_may_write_entity(user(1), e), "owner may write");

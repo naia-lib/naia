@@ -715,13 +715,7 @@ impl RemoteWorldManager {
             write_checker,
             incoming_updates,
         );
-        self.process_waitlist_updates(
-            local_converter,
-            world_converter,
-            world,
-            write_checker,
-            now,
-        );
+        self.process_waitlist_updates(local_converter, world_converter, world, write_checker, now);
         self.process_self_waitlist_updates(
             local_converter,
             world_converter,
