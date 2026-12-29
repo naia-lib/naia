@@ -496,8 +496,10 @@ impl GlobalWorldManager {
     /// `user_key` for `global_entity` may be applied server-side
     /// (contract entity-ownership-03): the entity's owning client may
     /// write its own client-owned entities; a server-owned entity accepts
-    /// client writes only when delegated and the user currently holds
-    /// authority. Unknown entities answer `true` so pre-record buffering
+    /// client writes only when delegated and the user currently (or, for
+    /// a write still in flight across a revocation, most recently) holds
+    /// authority — while another client holds it, only that client may
+    /// write. Unknown entities answer `true` so pre-record buffering
     /// (entity-replication-06) is preserved — the apply sites re-check
     /// once the entity resolves, and an unrecorded entity has no world
     /// entity to apply into.
@@ -515,7 +517,10 @@ impl GlobalWorldManager {
             | EntityOwner::ClientPublic(owner) => owner == user_key,
             EntityOwner::Server => {
                 self.entity_is_delegated(global_entity)
-                    && self.user_is_authority_holder(user_key, global_entity)
+                    && (self.user_is_authority_holder(user_key, global_entity)
+                        || self
+                            .auth_handler
+                            .user_last_holder(user_key, global_entity))
             }
             EntityOwner::Local => false,
         }
@@ -726,6 +731,43 @@ mod write_authority_tests {
             !gwm.user_may_write_entity(user(2), e),
             "another user must not write while user 1 holds authority"
         );
+    }
+
+    #[test]
+    fn displaced_holder_may_write_until_another_client_holds() {
+        let mut gwm = gwm_with_diff_capacity();
+        let e = entity(5);
+        gwm.insert_entity_record(e, EntityOwner::Server);
+        gwm.entity_enable_delegation(e);
+        gwm.auth_handler
+            .client_request_authority(e, &AuthOwner::Client(user(1)))
+            .expect("first requester takes Available authority");
+
+        // Server takes authority back: user 1's write sent while it held
+        // authority may still be in flight, so it is accepted; user 2,
+        // who never held, is refused.
+        gwm.auth_handler
+            .server_take_authority(e)
+            .expect("server take succeeds");
+        assert!(
+            gwm.user_may_write_entity(user(1), e),
+            "in-flight write from the displaced holder is accepted"
+        );
+        assert!(
+            !gwm.user_may_write_entity(user(2), e),
+            "a user who never held must not write"
+        );
+
+        // Once another client holds authority, the displaced holder is
+        // fully cut off.
+        gwm.auth_handler
+            .server_give_authority_to_client(e, user(2))
+            .expect("server grant succeeds");
+        assert!(
+            !gwm.user_may_write_entity(user(1), e),
+            "displaced holder must not write while user 2 holds"
+        );
+        assert!(gwm.user_may_write_entity(user(2), e), "new holder may write");
     }
 
     #[test]
