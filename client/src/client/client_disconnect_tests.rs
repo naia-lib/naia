@@ -408,6 +408,35 @@ fn heard_packet_rearms_drop_timer() {
     .unwrap();
 }
 
+/// A receiver that releases only `available` packets (shared gate the
+/// test opens between turns), so a packet can be staged to arrive on a
+/// chosen later turn — e.g. a stale pre-drop packet buffered across a
+/// client sleep, drained on the wake turn.
+#[cfg(feature = "test_time")]
+struct StagedReceiver {
+    packets: Vec<Vec<u8>>,
+    next: usize,
+    available: Arc<AtomicUsize>,
+}
+
+#[cfg(feature = "test_time")]
+impl PacketReceiver for StagedReceiver {
+    fn receive(&mut self) -> Result<Option<&[u8]>, RecvError> {
+        if self.next >= self.available.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let out = self.packets.get(self.next).map(Vec::as_slice);
+        if out.is_some() {
+            self.next += 1;
+        }
+        Ok(out)
+    }
+
+    fn server_addr(&self) -> ServerAddr {
+        dummy_server()
+    }
+}
+
 #[cfg(feature = "test_time")]
 #[test]
 fn wake_past_timeout_reads_disconnecting_despite_stale_packet() {
@@ -418,20 +447,24 @@ fn wake_past_timeout_reads_disconnecting_despite_stale_packet() {
     std::thread::spawn(|| {
         TestClock::init(0);
         let sent = Arc::new(AtomicUsize::new(0));
+        let available = Arc::new(AtomicUsize::new(1));
         let mut client = connected_client_with_receiver(
             Box::new(CountingSender { sent }),
-            Box::new(ScriptedReceiver {
+            Box::new(StagedReceiver {
                 packets: vec![heartbeat_packet(), heartbeat_packet()],
                 next: 0,
+                available: available.clone(),
             }),
         );
         // Turn 1 in the small hours: the live heartbeat is heard.
         client.maintain_socket();
         assert!(!client.is_disconnecting());
         // The machine sleeps 45 s in one jump; the server times us out
-        // at 30 s and stops sending. The second scripted heartbeat is
-        // the stale pre-drop packet buffered across the sleep.
+        // at 30 s and stops sending. The second staged heartbeat is the
+        // stale pre-drop packet buffered across the sleep: it only
+        // becomes receivable on the wake turn.
         TestClock::advance(45_000);
+        available.store(2, Ordering::SeqCst);
         client.maintain_socket();
         assert!(
             client.is_disconnecting(),
