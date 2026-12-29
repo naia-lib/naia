@@ -518,9 +518,7 @@ impl GlobalWorldManager {
             EntityOwner::Server => {
                 self.entity_is_delegated(global_entity)
                     && (self.user_is_authority_holder(user_key, global_entity)
-                        || self
-                            .auth_handler
-                            .user_last_holder(user_key, global_entity))
+                        || self.auth_handler.user_last_holder(user_key, global_entity))
             }
             EntityOwner::Local => false,
         }
@@ -767,7 +765,10 @@ mod write_authority_tests {
             !gwm.user_may_write_entity(user(1), e),
             "displaced holder must not write while user 2 holds"
         );
-        assert!(gwm.user_may_write_entity(user(2), e), "new holder may write");
+        assert!(
+            gwm.user_may_write_entity(user(2), e),
+            "new holder may write"
+        );
     }
 
     #[test]
