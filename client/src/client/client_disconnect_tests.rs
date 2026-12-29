@@ -413,6 +413,7 @@ fn heard_packet_rearms_drop_timer() {
 /// chosen later turn — e.g. a stale pre-drop packet buffered across a
 /// client sleep, drained on the wake turn.
 #[cfg(feature = "test_time")]
+#[derive(Clone)]
 struct StagedReceiver {
     packets: Vec<Vec<u8>>,
     next: usize,

@@ -2575,7 +2575,7 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
     /// otherwise re-arm the timer for another awake timeout.
     fn note_turn_start(&mut self) {
         let now = Instant::now();
-        self.turn_woke_silent = match (self.last_turn_at, &self.server_connection) {
+        self.turn_woke_silent = match (&self.last_turn_at, &self.server_connection) {
             (Some(last), Some(connection)) => {
                 now.elapsed(&last)
                     > self.client_config.connection.disconnection_timeout_duration
