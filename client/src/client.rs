@@ -2577,7 +2577,7 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         let now = Instant::now();
         self.turn_woke_silent = match (&self.last_turn_at, &self.server_connection) {
             (Some(last), Some(connection)) => {
-                now.elapsed(&last)
+                last.elapsed(&now)
                     > self.client_config.connection.disconnection_timeout_duration
                     && connection.should_drop()
             }
