@@ -301,12 +301,14 @@ After a `RejectEvent`, the client’s public `ConnectionStatus` MUST be (or retu
 **Obligations:**
 - **t1**: `DisconnectEvent` (client-side) MUST only be emitted if the client previously emitted `ConnectEvent` for the session. Exception: give-up of a never-connected attempt, see t2.
 - **t2**: A client whose connection attempt gives up without ever connecting gets exactly one `ClientDisconnectEvent(AuthTimeout)` (Usher ruling 113324; product behavior stands).
+- **t3**: Established-link silence is measured across loop-turn gaps, not just awake turns (nydus-gzk): a client turn that starts after a gap longer than the disconnection timeout, with no packet heard during the gap, reads disconnecting on that wake turn even if stale packets buffered across the gap drain during it; the server scans for silent clients when any connection crosses its deadline, not only on its periodic scan cadence, so a silent client is dropped at ~its timeout rather than up to one scan period later.
 
 `DisconnectEvent` (client-side) MUST only be emitted if the client previously emitted `ConnectEvent` for the session, except that a connection attempt that gives up without ever connecting emits exactly one `ClientDisconnectEvent(AuthTimeout)` and no `ConnectEvent`.
 
 **Test obligations:**
 - `connection-21.t1`: every `DisconnectEvent` reason other than give-up follows a `ConnectEvent` for the session.
 - `connection-21.t2`: a silent server yields exactly one `AuthTimeout` disconnect with zero `ConnectEvent`s (`silent_server_surfaces_single_auth_timeout`).
+- `connection-21.t3`: a client waking past the timeout reads disconnecting on the wake turn despite a stale buffered packet (`wake_past_timeout_reads_disconnecting_despite_stale_packet`); the server queues the timeout disconnect on a lone deadline crossing with the periodic scan timer idle (`deadline_crossing_scans_without_scan_timer`).
 
 ### [connection-22] —
 

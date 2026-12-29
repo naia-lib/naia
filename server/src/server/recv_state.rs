@@ -309,8 +309,18 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
     /// Pure recv-only — touches only `self.timeout_timer`,
     /// `self.recv_user_connections`, `self.outstanding_disconnects`.
     pub(crate) fn handle_disconnects(&mut self) {
-        if self.timeout_timer.ringing() {
-            self.timeout_timer.reset();
+        // nydus-gzk: scan on the periodic timer OR the moment any
+        // connection crosses its own deadline — a silent client is
+        // dropped at ~its timeout, not up to one scan period later.
+        let scan_due = self.timeout_timer.ringing();
+        let deadline_crossed = self
+            .recv_user_connections
+            .values()
+            .any(|recv_conn| recv_conn.should_drop() && !recv_conn.manual_disconnect);
+        if scan_due || deadline_crossed {
+            if scan_due {
+                self.timeout_timer.reset();
+            }
             let now = naia_shared::Instant::now();
             let mut user_disconnects: Vec<UserKey> = Vec::new();
             for recv_conn in self.recv_user_connections.values_mut() {
