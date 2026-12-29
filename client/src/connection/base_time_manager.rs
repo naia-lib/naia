@@ -1,8 +1,9 @@
 use log::warn;
 
 use naia_shared::{
-    sequence_greater_than, BitReader, BitWriter, GameInstant, Instant, PacketType, PingIndex,
-    PingStore, Serde, SerdeErr, StandardHeader, UnsignedVariableInteger,
+    malformed_drop_warn, sequence_greater_than, BitReader, BitWriter, GameInstant, Instant,
+    PacketType, PingIndex, PingStore, Serde, SerdeErr, StandardHeader,
+    UnsignedVariableInteger,
 };
 
 use crate::connection::{connection::Connection, io::Io};
@@ -109,7 +110,7 @@ impl BaseTimeManager {
         // pong rather than accept a duration that poisons every later
         // division into inf/NaN.
         if tick_duration_avg <= 0.0 {
-            warn!("Refusing pong with non-positive tick duration");
+            malformed_drop_warn("Refusing pong with non-positive tick duration".to_string());
             return Err(SerdeErr);
         }
 

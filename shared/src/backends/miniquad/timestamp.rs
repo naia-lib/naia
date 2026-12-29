@@ -6,7 +6,10 @@ extern "C" {
 pub struct Timestamp;
 
 impl Timestamp {
-    /// Returns the current wall-clock time as milliseconds since the Unix epoch.
+    /// Returns the current monotonic time as milliseconds since the JS
+    /// time origin (`performance.now()`), NOT the Unix epoch. Consumers
+    /// must treat the value as opaque (the handshake timestamp echo does:
+    /// equality/HMAC only, no freshness or epoch comparison).
     #[expect(unsafe_code, reason = "miniquad JS bridge FFI call")]
     pub fn now() -> u64 {
         // SAFETY: naia_now() is an extern "C" function provided by the miniquad JavaScript
