@@ -13,8 +13,8 @@ use crate::{
         remote::remote_entity_waitlist::{RemoteEntityWaitlist, WaitlistHandle, WaitlistStore},
     },
     ComponentFieldUpdate, ComponentKind, ComponentKinds, EntityAndGlobalEntityConverter,
-    LocalEntityAndGlobalEntityConverter, MessageIndex, OwnedLocalEntity, PendingComponentUpdate,
-    RemoteEntity, Replicate, Tick, WorldMutType,
+    GlobalEntity, LocalEntityAndGlobalEntityConverter, MessageIndex, OwnedLocalEntity,
+    PendingComponentUpdate, RemoteEntity, Replicate, Tick, WorldMutType,
 };
 
 /// One insert leaving the waitlist: the wire id and tick it rode in on, the
@@ -219,6 +219,7 @@ impl RemoteWorldWaitlist {
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         component_kinds: &ComponentKinds,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         mut incoming_updates: Vec<(Tick, OwnedLocalEntity, PendingComponentUpdate)>,
     ) -> Vec<(Tick, OwnedLocalEntity, ComponentKind)> {
         let mut output = Vec::new();
@@ -302,6 +303,12 @@ impl RemoteWorldWaitlist {
                     else {
                         continue;
                     };
+                    // Contract entity-ownership-03: the sender may not write
+                    // this entity (server-owned without delegation to them,
+                    // or delegated to another holder) — drop the update.
+                    if !write_checker(global_entity) {
+                        continue;
+                    }
                     if world
                         .component_mut_of_kind(&world_entity, component_kind)
                         .is_none()
@@ -364,6 +371,7 @@ impl RemoteWorldWaitlist {
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
     ) -> Vec<(Tick, RemoteEntity, ComponentKind)> {
         let mut output = Vec::new();
@@ -393,6 +401,12 @@ impl RemoteWorldWaitlist {
                     .global_entity_to_entity(global_entity)
                     .expect("global_entity resolved above must have a live world entity");
 
+                // Contract entity-ownership-03: re-check at apply time — the
+                // update was parked before its entity resolved, so the
+                // ready-arm check never saw it.
+                if !write_checker(global_entity) {
+                    continue;
+                }
                 if world
                     .component_apply_field_update(
                         local_converter,
@@ -425,6 +439,7 @@ impl RemoteWorldWaitlist {
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,
         world_converter: &dyn EntityAndGlobalEntityConverter<E>,
         world: &mut W,
+        write_checker: &dyn Fn(GlobalEntity) -> bool,
         now: &Instant,
     ) -> Vec<(Tick, RemoteEntity, ComponentKind)> {
         let mut output = Vec::new();
@@ -445,6 +460,11 @@ impl RemoteWorldWaitlist {
                 else {
                     continue;
                 };
+                // Contract entity-ownership-03: re-check at apply time, as
+                // in the waitlist-field arm above.
+                if !write_checker(global_entity) {
+                    continue;
+                }
                 // Same 05-ignore rule as the ready arm above: the map may
                 // legitimately outlive the world entity (despawn keeps the
                 // mapping), so a resolvable converter result is not proof
@@ -724,7 +744,15 @@ mod remote_world_waitlist_tests {
         world: &mut TestWorld,
         updates: Vec<(Tick, OwnedLocalEntity, PendingComponentUpdate)>,
     ) -> Vec<(Tick, OwnedLocalEntity, ComponentKind)> {
-        waitlist.process_ready_updates(scope, map, &IdentityConverter, &kinds(), world, updates)
+        waitlist.process_ready_updates(
+            scope,
+            map,
+            &IdentityConverter,
+            &kinds(),
+            world,
+            &|_| true,
+            updates,
+        )
     }
 
     #[test]
@@ -776,6 +804,7 @@ mod remote_world_waitlist_tests {
             &map,
             &IdentityConverter,
             &mut world,
+            &|_| true,
             &Instant::now(),
         );
         assert_eq!(
@@ -817,6 +846,7 @@ mod remote_world_waitlist_tests {
             &map,
             &IdentityConverter,
             &mut world,
+            &|_| true,
             &Instant::now(),
         );
         assert_eq!(
@@ -861,6 +891,7 @@ mod remote_world_waitlist_tests {
                     &map,
                     &IdentityConverter,
                     &mut world,
+                    &|_| true,
                     &Instant::now(),
                 )
                 .is_empty(),
@@ -901,6 +932,7 @@ mod remote_world_waitlist_tests {
                     &map,
                     &IdentityConverter,
                     &mut world,
+                    &|_| true,
                     &Instant::now(),
                 )
                 .is_empty(),
@@ -985,6 +1017,7 @@ mod remote_world_waitlist_tests {
                     &map,
                     &IdentityConverter,
                     &mut world,
+                    &|_| true,
                     &Instant::now(),
                 )
                 .is_empty(),
@@ -1026,6 +1059,7 @@ mod remote_world_waitlist_tests {
             &map,
             &IdentityConverter,
             &mut world,
+            &|_| true,
             &Instant::now(),
         );
         assert_eq!(
@@ -1067,6 +1101,7 @@ mod remote_world_waitlist_tests {
                 &Map::with(&[remote(1)]),
                 &IdentityConverter,
                 &mut world,
+                &|_| true,
                 &Instant::now(),
             )
             .is_empty());
@@ -1196,6 +1231,7 @@ mod remote_world_waitlist_tests {
             &IdentityConverter,
             &kinds,
             &mut world,
+            &|_| true,
             vec![(
                 0,
                 subject.copy_to_owned(),
@@ -1223,6 +1259,7 @@ mod remote_world_waitlist_tests {
             &Map::with(&[subject, referenced]),
             &IdentityConverter,
             &mut world,
+            &|_| true,
             &Instant::now(),
         );
         assert_eq!(
