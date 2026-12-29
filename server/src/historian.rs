@@ -140,9 +140,11 @@ impl Historian {
         self.snapshots.push_back((tick, tick_snapshot));
 
         // Evict snapshots older than max_ticks relative to the current tick.
+        // Age is computed in u16 tick space before widening, so a snapshot
+        // recorded just before a tick wrap reads young, not ~2^32 old.
         let max_ticks = u32::from(self.max_ticks);
         while let Some(&(oldest_tick, _)) = self.snapshots.front() {
-            let age = u32::from(tick).wrapping_sub(u32::from(oldest_tick));
+            let age = u32::from(tick.wrapping_sub(oldest_tick));
             if age > max_ticks {
                 self.snapshots.pop_front();
             } else {

@@ -851,6 +851,10 @@ let snap = historian.snapshot_at_time_ago_ms(150, current_tick, 50.0);
 snapshot, and falls back to the oldest retained snapshot rather than returning
 `None` when the offset is large.
 
+Eviction age is computed in wrapping u16 tick space, so snapshots recorded
+across a tick wrap (65535 -> 0) survive until genuinely older than
+`max_ticks`, instead of reading ~2^32 ticks old and evicting the whole buffer.
+
 ### Component filtering
 
 By default the Historian clones **every** replicated component on every entity
