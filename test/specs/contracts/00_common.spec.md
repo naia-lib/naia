@@ -67,6 +67,7 @@ When an error is caused by **remote input** or **network behavior** (malformed p
 
 Examples:
 - Malformed or oversize inbound packet (including a Ping with an undecodable ping_index, which is dropped without a pong)
+- Pong carrying a zero tick duration (the client divides by tick duration for interp/tick conversion; a zero is refused at pong parse, never stored)
 - Ping with an undecodable ping_index on either endpoint (client and server drop it; no pong is owed for bytes unheard)
 - Corrupt compressed payload (undecodable zstd frame is dropped at the io layer)
 - Tick-buffer read naming a registered but non-tick-buffered channel (fails closed)

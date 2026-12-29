@@ -104,6 +104,15 @@ impl BaseTimeManager {
         // convert from microseconds to milliseconds
         let tick_duration_avg = (UnsignedVariableInteger::<9>::de(reader)?.get() as f32) / 1000.0;
 
+        // A zero tick length is a broken or hostile server: the client
+        // divides by this value (interp/tick conversion), so refuse the
+        // pong rather than accept a duration that poisons every later
+        // division into inf/NaN.
+        if tick_duration_avg <= 0.0 {
+            warn!("Refusing pong with non-positive tick duration");
+            return Err(SerdeErr);
+        }
+
         let tick_speeedup_potential =
             (UnsignedVariableInteger::<9>::de(reader)?.get() as f32) / 1000.0;
 
