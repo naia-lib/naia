@@ -124,6 +124,30 @@ fn a_buffered_update_is_drained_and_applied_to_the_world() {
     );
 }
 
+/// Contract entity-ownership-03.t1: a received update for an entity the
+/// global manager refuses writes for (server-owned, not delegated to this
+/// user) must not be applied to the world.
+#[test]
+fn an_update_for_a_write_refused_entity_is_not_applied() {
+    let mut fx = Fixture::client();
+    let mut world = TestWorld::new();
+    let owned = fx.adopt_remote(&mut world, 7);
+    fx.gwm.deny_write(global(7));
+
+    let update = full_update(&fx.kinds, &Ghost::new_complete(42));
+    fx.manager.insert_received_update(3, owned, update);
+    let _ = fx.take_events(&mut world);
+
+    assert_eq!(
+        *world
+            .value_of::<Ghost>(&7)
+            .expect("the world still holds Ghost")
+            .value,
+        0,
+        "a write-refused update must leave the world unchanged"
+    );
+}
+
 #[test]
 fn updates_of_other_kinds_are_left_in_the_buffer() {
     let mut fx = Fixture::client();
