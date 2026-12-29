@@ -211,17 +211,74 @@ impl Historian {
 
 #[cfg(test)]
 mod tests {
-    use naia_shared::world::test_world::{IdentityConverter, TestWorld};
+    use naia_shared::{
+        ComponentKind, EntityAndGlobalEntityConverter, EntityDoesNotExistError, GlobalEntity,
+        ReplicaDynRefWrapper, ReplicaRefWrapper, ReplicatedComponent, WorldRefType,
+    };
 
     use super::Historian;
     use crate::world::global_world_manager::GlobalWorldManager;
+
+    /// Identity converter; never called, the world manager below is empty.
+    struct Converter;
+
+    impl EntityAndGlobalEntityConverter<u64> for Converter {
+        fn global_entity_to_entity(
+            &self,
+            entity: GlobalEntity,
+        ) -> Result<u64, EntityDoesNotExistError> {
+            Ok(entity.to_u64())
+        }
+
+        fn entity_to_global_entity(
+            &self,
+            entity: &u64,
+        ) -> Result<GlobalEntity, EntityDoesNotExistError> {
+            Ok(GlobalEntity::from_u64(*entity))
+        }
+    }
+
+    /// Empty world; never queried, there are no entities to snapshot.
+    struct StubWorld;
+
+    impl WorldRefType<u64> for StubWorld {
+        fn has_entity(&self, _world_entity: &u64) -> bool {
+            false
+        }
+        fn entities(&self) -> Vec<u64> {
+            Vec::new()
+        }
+        fn has_component<R: ReplicatedComponent>(&self, _world_entity: &u64) -> bool {
+            false
+        }
+        fn has_component_of_kind(
+            &self,
+            _world_entity: &u64,
+            _component_kind: ComponentKind,
+        ) -> bool {
+            false
+        }
+        fn component<'a, R: ReplicatedComponent>(
+            &'a self,
+            _entity: &u64,
+        ) -> Option<ReplicaRefWrapper<'a, R>> {
+            None
+        }
+        fn component_of_kind<'a>(
+            &'a self,
+            _entity: &u64,
+            _component_kind: ComponentKind,
+        ) -> Option<ReplicaDynRefWrapper<'a>> {
+            None
+        }
+    }
 
     #[test]
     fn snapshots_recorded_across_tick_wrap_survive() {
         let mut historian = Historian::new(64);
         let global_world_manager = GlobalWorldManager::new();
-        let converter = IdentityConverter;
-        let world = TestWorld::new();
+        let converter = Converter;
+        let world = StubWorld;
 
         // Record 36 ticks up to the u16 wrap, then 11 past it: 47 snapshots,
         // none older than max_ticks=64, so none may evict.
