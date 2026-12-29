@@ -2575,14 +2575,14 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
     /// otherwise re-arm the timer for another awake timeout.
     fn note_turn_start(&mut self) {
         let now = Instant::now();
-        self.turn_woke_silent = match (&self.last_turn_at, &self.server_connection) {
-            (Some(last), Some(connection)) => {
-                last.elapsed(&now)
-                    > self.client_config.connection.disconnection_timeout_duration
-                    && connection.should_drop()
-            }
-            _ => false,
+        let (Some(last), Some(connection)) = (&self.last_turn_at, &self.server_connection) else {
+            self.turn_woke_silent = false;
+            self.last_turn_at = Some(now);
+            return;
         };
+        self.turn_woke_silent = last.elapsed(&now)
+            > self.client_config.connection.disconnection_timeout_duration
+            && connection.should_drop();
         self.last_turn_at = Some(now);
     }
 
@@ -3237,6 +3237,10 @@ impl<E: Copy + Eq + Hash + Send + Sync> Client<E> {
         self.server_disconnect_details = None;
         // A rung give-up timer must not leak into the next attempt either.
         self.handshake_timeout.reset();
+        // Wake-silence snapshot likewise: the next attempt starts with
+        // no previous turn and no pending wake-drop from this one.
+        self.last_turn_at = None;
+        self.turn_woke_silent = false;
         // Same for the phase-logging attempt scope: the next dial reports
         // its own first send, first inbound datagram, and failure count.
         self.handshake_failed_sends = 0;

@@ -146,9 +146,6 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
         // Tick the recv-side bandwidth monitor.
         self.recv_io.tick_bandwidth_monitor();
 
-        // Recv-only periodic: scan for timed-out connections.
-        self.handle_disconnects();
-
         // 4-F.naia.c.2b: per-packet `send_conn.drain_acks(&mut [])` calls
         // (Heartbeat / Ping / Pong) no longer fire here — RecvHandle must
         // be send-side-free. The consolidating per-address `drain_acks`
@@ -281,6 +278,12 @@ impl<E: Copy + Eq + std::hash::Hash + Send + Sync> RecvState<E> {
                 }
             }
         }
+
+        // Recv-only periodic: scan for timed-out connections AFTER the
+        // drain (nydus-gzk review): a packet queued this cycle re-arms
+        // its connection's timer first, so the deadline-precision scan
+        // never drops a connection whose packet was already waiting.
+        self.handle_disconnects();
     }
 
     /// Drain accumulated world events (step 4-F.naia.c.2b).
