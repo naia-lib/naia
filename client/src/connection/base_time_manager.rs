@@ -171,7 +171,7 @@ mod pong_tick_duration_tests {
         UnsignedVariableInteger::<9>::new(1_000).ser(&mut writer);
         GameInstant::from_millis(1_100).ser(&mut writer);
 
-        (manager, writer.bytes_written_slice().to_vec())
+        (manager, writer.to_bytes().to_vec())
     }
 
     #[test]
