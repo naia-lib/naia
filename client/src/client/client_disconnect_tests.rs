@@ -408,6 +408,41 @@ fn heard_packet_rearms_drop_timer() {
     .unwrap();
 }
 
+#[cfg(feature = "test_time")]
+#[test]
+fn wake_past_timeout_reads_disconnecting_despite_stale_packet() {
+    // nydus-gzk: a client that slept past the 30 s timeout must notice
+    // the drop within one loop turn of waking. The heartbeat drained on
+    // the wake turn was sent before the server dropped us; it must not
+    // resurrect the connection for another full timeout of awake time.
+    std::thread::spawn(|| {
+        TestClock::init(0);
+        let sent = Arc::new(AtomicUsize::new(0));
+        let mut client = connected_client_with_receiver(
+            Box::new(CountingSender { sent }),
+            Box::new(ScriptedReceiver {
+                packets: vec![heartbeat_packet(), heartbeat_packet()],
+                next: 0,
+            }),
+        );
+        // Turn 1 in the small hours: the live heartbeat is heard.
+        client.maintain_socket();
+        assert!(!client.is_disconnecting());
+        // The machine sleeps 45 s in one jump; the server times us out
+        // at 30 s and stops sending. The second scripted heartbeat is
+        // the stale pre-drop packet buffered across the sleep.
+        TestClock::advance(45_000);
+        client.maintain_socket();
+        assert!(
+            client.is_disconnecting(),
+            "waking past the timeout must read disconnecting on the wake turn, \
+             even though a stale buffered packet drained during it",
+        );
+    })
+    .join()
+    .unwrap();
+}
+
 /// A sender that keeps every payload, so keep-alive tests can inspect
 /// what the client actually emitted while silent.
 #[cfg(feature = "test_time")]

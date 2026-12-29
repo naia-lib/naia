@@ -534,4 +534,67 @@ mod truncated_ping_tests {
             server.recv.state.outstanding_disconnects
         );
     }
+
+    /// nydus-gzk: a silent client must be dropped at ~its deadline, not
+    /// up to one scan period later. The periodic scan timer is replaced
+    /// with a long one that never rings here; only the connection's own
+    /// deadline crossed. The scan must still fire on that crossing.
+    #[test]
+    fn deadline_crossing_scans_without_scan_timer() {
+        use naia_shared::{BigMapKey, DisconnectReason};
+
+        use crate::connection::connection::new_connection_pair;
+        use crate::user::{UserKey, WorldUser};
+
+        // Zero connection timeout: the connection timer rings
+        // deterministically once `ring_manual` lands (see the sibling
+        // test above for the per-backend reasoning).
+        let mut config = ServerConfig::default();
+        config.connection.disconnection_timeout_duration = std::time::Duration::ZERO;
+        let mut server = InternalWorldServer::<u64>::new(config, Protocol::builder().build());
+        let address: SocketAddr = "127.0.0.1:9999".parse().unwrap();
+        let user_key = UserKey::from_u64(78);
+
+        let (mut recv_conn, _send_conn) = {
+            let cfg = &server.shared.server_config;
+            let gwm = server.shared.global_world_manager.read();
+            new_connection_pair(
+                &cfg.connection,
+                &cfg.ping,
+                &address,
+                user_key,
+                &server.shared.channel_kinds,
+                &gwm,
+                cfg.max_replicated_entities as usize,
+            )
+        };
+        recv_conn.timeout_timer.ring_manual();
+        server
+            .recv
+            .state
+            .recv_user_connections
+            .insert(address, recv_conn);
+        server
+            .sim_handle
+            .state
+            .user_store
+            .insert(user_key, WorldUser::new(address));
+
+        // The periodic scan timer does NOT ring: only the connection
+        // deadline crossed.
+        server.recv.state.timeout_timer =
+            naia_shared::Timer::new(std::time::Duration::from_secs(3600));
+        server.recv.state.handle_disconnects();
+        let outstanding = &server.recv.state.outstanding_disconnects;
+        assert_eq!(
+            outstanding.len(),
+            1,
+            "deadline crossing alone must queue exactly one disconnect, got: {outstanding:?}"
+        );
+        assert!(
+            matches!(outstanding[0].1, DisconnectReason::TimedOut),
+            "the queued disconnect must be the timeout, got: {:?}",
+            outstanding[0].1
+        );
+    }
 }
