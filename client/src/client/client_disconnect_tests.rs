@@ -477,6 +477,39 @@ fn wake_past_timeout_reads_disconnecting_despite_stale_packet() {
     .unwrap();
 }
 
+#[cfg(feature = "test_time")]
+#[test]
+fn wake_within_timeout_stays_connected() {
+    // Negative companion to the wake-drop test: a long turn gap that
+    // stays inside the timeout, with a packet heard late in the
+    // previous turn, must NOT read disconnecting on the next turn.
+    std::thread::spawn(|| {
+        TestClock::init(0);
+        let sent = Arc::new(AtomicUsize::new(0));
+        let available = Arc::new(AtomicUsize::new(1));
+        let mut client = connected_client_with_receiver(
+            Box::new(CountingSender { sent }),
+            Box::new(StagedReceiver {
+                packets: vec![heartbeat_packet(), heartbeat_packet()],
+                next: 0,
+                available: available.clone(),
+            }),
+        );
+        client.maintain_socket();
+        assert!(!client.is_disconnecting());
+        // 29.5 s turn gap: inside the 30 s timeout on both conjuncts.
+        TestClock::advance(29_500);
+        available.store(2, Ordering::SeqCst);
+        client.maintain_socket();
+        assert!(
+            !client.is_disconnecting(),
+            "waking inside the timeout must stay connected",
+        );
+    })
+    .join()
+    .unwrap();
+}
+
 /// A sender that keeps every payload, so keep-alive tests can inspect
 /// what the client actually emitted while silent.
 #[cfg(feature = "test_time")]
