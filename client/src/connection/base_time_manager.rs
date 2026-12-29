@@ -2,8 +2,7 @@ use log::warn;
 
 use naia_shared::{
     malformed_drop_warn, sequence_greater_than, BitReader, BitWriter, GameInstant, Instant,
-    PacketType, PingIndex, PingStore, Serde, SerdeErr, StandardHeader,
-    UnsignedVariableInteger,
+    PacketType, PingIndex, PingStore, Serde, SerdeErr, StandardHeader, UnsignedVariableInteger,
 };
 
 use crate::connection::{connection::Connection, io::Io};
