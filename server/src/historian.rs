@@ -212,8 +212,8 @@ impl Historian {
 #[cfg(test)]
 mod tests {
     use naia_shared::{
-        ComponentKind, EntityAndGlobalEntityConverter, EntityDoesNotExistError, GlobalEntity,
-        ReplicaDynRefWrapper, ReplicaRefWrapper, ReplicatedComponent, WorldRefType,
+        BigMapKey, ComponentKind, EntityAndGlobalEntityConverter, EntityDoesNotExistError,
+        GlobalEntity, ReplicaDynRefWrapper, ReplicaRefWrapper, ReplicatedComponent, WorldRefType,
     };
 
     use super::Historian;
