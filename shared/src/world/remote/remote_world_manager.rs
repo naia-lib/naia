@@ -1025,6 +1025,7 @@ mod remote_world_manager_tests {
                 &self.gwm,
                 &mut self.map,
                 &mut self.world,
+                &|_| true,
                 &mut Vec::new(),
                 indexed,
             );

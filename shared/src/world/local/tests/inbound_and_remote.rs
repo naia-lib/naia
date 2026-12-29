@@ -12,7 +12,7 @@ use crate::{
         test_support::TestGwm,
         test_world::{full_update, remote_component, IdentityConverter, TestSpawner, TestWorld},
     },
-    BigMapKey, ComponentKind, ComponentKinds, GlobalEntity, HostType,
+    BigMapKey, ComponentKind, ComponentKinds, GlobalEntity, GlobalWorldManagerType, HostType,
     LocalEntityAndGlobalEntityConverter, OwnedLocalEntity, RemoteEntity, Replicate, WorldMutType,
 };
 
