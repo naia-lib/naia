@@ -339,6 +339,10 @@ impl RemoteWorldManager {
         clippy::expect_used,
         reason = "global_entity/world_entity lookups below are reached only after their remote_entity is confirmed present in local_entity_map; a miss is a bookkeeping bug linking local_entity_map to the spawner's reverse map"
     )]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the write checker joins the independently borrowed transport state this step already carries"
+    )]
     fn process_ready_messages<E: Copy + Eq + Hash + Send + Sync, W: WorldMutType<E>>(
         &mut self,
         spawner: &mut dyn GlobalEntitySpawner<E>,
@@ -697,6 +701,10 @@ impl RemoteWorldManager {
         }
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the write checker joins the independently borrowed transport state this step already carries"
+    )]
     fn process_updates<E: Copy + Eq + Hash + Send + Sync, W: WorldMutType<E>>(
         &mut self,
         local_converter: &dyn LocalEntityAndGlobalEntityConverter,

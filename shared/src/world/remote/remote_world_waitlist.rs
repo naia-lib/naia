@@ -212,6 +212,10 @@ impl RemoteWorldWaitlist {
     }
 
     /// Process component updates from raw bits for a given entity
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the write checker joins the independently borrowed transport state this step already carries"
+    )]
     pub(crate) fn process_ready_updates<E: Copy + Eq + Hash + Send + Sync, W: WorldMutType<E>>(
         &mut self,
         in_scope_entities: &dyn InScopeEntities<RemoteEntity>,
