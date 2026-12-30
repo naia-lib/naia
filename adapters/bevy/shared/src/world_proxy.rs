@@ -2,6 +2,7 @@ use std::{any::TypeId, marker::PhantomData};
 
 use bevy_ecs::{
     entity::Entity,
+    resource::IsResource,
     world::{Mut, World},
 };
 
@@ -262,6 +263,13 @@ impl<'w> WorldMutType<Entity> for WorldMut<'w> {
             // NOT `World::despawn` a (former) resource carrier.
             for kind in &resource_kinds_on_entity {
                 let _ = self.remove_component_of_kind(entity, *kind);
+            }
+            // Release bevy's one-entity-per-resource slot. Removing `R` alone
+            // leaves `IsResource` (a required component of `R`) on this
+            // entity, and bevy then strips `R` from the next carrier to
+            // arrive, so a client's second connection would never see it.
+            if let Ok(mut carrier) = self.world.get_entity_mut(*entity) {
+                carrier.remove::<IsResource>();
             }
             // Drop the entity from naia's adapter-side entity set, but DO
             // NOT call `World::despawn` (the empty carrier entity is
