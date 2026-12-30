@@ -136,7 +136,7 @@ If a client joins late or reconnects, the External World MUST be reconstructed p
 - **No session resumption** is implied or supported by this spec suite
 - World state on reconnect MUST be reconstructed via the normal replication/snapshot process
 - On reconnect, the External World MUST NOT retain entities/components from the prior disconnected session
-- A replicated resource MUST be readable again after a reconnect, with the new session's value. The previous session's carrier entity MUST give up its claim on the resource when it despawns (in Bevy, the `IsResource` marker, which outlives removal of the resource itself)
+- A replicated resource MUST be readable again after a reconnect, with the new session's value. The previous session's carrier entity MUST be despawned like any other entity, which first gives up its claim on the resource (in Bevy, the `IsResource` marker, which outlives removal of the resource itself)
 
 **Join-in-progress:**
 - A client joining a running game receives current server state via snapshot
@@ -148,7 +148,7 @@ Test obligations:
 - `world-integration-05.t1` (TODO → `test/tests/world_integration.rs::late_join_builds_world_from_snapshot_only`)
 - `world-integration-05.t2` (TODO → `test/tests/world_integration.rs::reconnect_clears_old_world_and_rebuilds_cleanly`)
 - `world-integration-05.t3`: Reconnecting client does not retain authority from previous session
-- Resource carriers (`adapters/bevy/shared/tests/resource_reconnect.rs`): `a_new_carrier_replaces_a_despawned_one`, `a_new_carrier_replaces_one_removed_then_despawned`
+- Resource carriers (`adapters/bevy/shared/tests/resource_reconnect.rs`): `a_new_carrier_replaces_a_despawned_one`, `a_new_carrier_replaces_one_removed_then_despawned`, `a_carrier_naia_did_not_fill_despawns_cleanly`
 
 ---
 

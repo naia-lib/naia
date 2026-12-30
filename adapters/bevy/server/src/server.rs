@@ -1052,8 +1052,7 @@ impl<'w> Server<'w> {
     ///
     /// The now-empty carrier entity is intentionally retained (exactly as bevy's
     /// own `remove_resource` retains its backing entity) and is reused by the next
-    /// [`Self::pipeline_replicate_resource`] — a former-resource entity can't be
-    /// despawned under bevy 0.19.
+    /// [`Self::pipeline_replicate_resource`].
     pub fn pipeline_remove_replicated_resource<R: ReplicatedResource>(sim_world: &mut World) {
         sim_world.remove_resource::<R>();
     }

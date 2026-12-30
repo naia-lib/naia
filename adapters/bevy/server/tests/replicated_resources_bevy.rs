@@ -470,15 +470,10 @@ fn f3_disconnect_with_resource_authority_reverts_to_available() {
 
 /// f6: server `remove_replicated_resource` lifecycle.
 ///
-/// A ReplicatedResource carrier entity must NEVER be `World::despawn`ed
-/// (it aliases a bevy `Resource` cell, which panics on despawn). The
-/// despawn chokepoint (`WorldMut::despawn_entity`) detects the carrier
-/// (its component kind is in `resource_kinds`) and emulates bevy's
-/// resource lifecycle via component-remove instead. This test proves:
+/// `WorldMut::despawn_entity` releases the carrier's claim on the resource
+/// before despawning it; bevy panics otherwise. This test proves:
 /// (a) `remove_replicated_resource` does NOT panic on the server, and
-/// (b) the client's `Res<TestScore>` becomes `None` (the removal
-/// replicates as the carrier's despawn, which the client also routes to
-/// component-remove).
+/// (b) the client's `Res<TestScore>` becomes `None`.
 #[test]
 fn f6_remove_replicated_resource_clears_client_res() {
     let mut h = BevyHarness::new();
@@ -493,12 +488,12 @@ fn f6_remove_replicated_resource_clears_client_res() {
     // Server still holds it too.
     assert!(h.server_app.world().get_resource::<TestScore>().is_some());
 
-    // Remove — must not panic (would `World::despawn` the carrier without
-    // the resource-aware chokepoint).
+    // Remove — must not panic (bevy would, if the carrier still held its
+    // claim on the resource).
     h.server_removes_score();
     assert!(
         h.server_app.world().get_resource::<TestScore>().is_none(),
-        "server Res<TestScore> should be gone after remove (component-remove)"
+        "server Res<TestScore> should be gone after remove "
     );
 
     h.tick_n(60);
@@ -513,8 +508,7 @@ fn f6_remove_replicated_resource_clears_client_res() {
 ///
 /// `Client::disconnect` ultimately runs `despawn_all_remote_entities`,
 /// which despawns every remote entity — INCLUDING the resource carrier.
-/// Before the resource-aware chokepoint that `World::despawn` panicked
-/// (the crash this fix targets). Here we drive a real client disconnect
+/// Bevy panics on that if the carrier still holds its claim. Here we drive a real client disconnect
 /// and assert the client app survives a subsequent update and drops
 /// `Res<TestScore>`.
 #[test]
