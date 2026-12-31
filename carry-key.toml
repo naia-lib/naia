@@ -1,0 +1,1195 @@
+commit = "ead6be74b3d173f2f4db81c03861880e5a4a0bbc"
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0"""
+passed = ["lint:clippy", "lint:fmt", "lint:native-check", "lint:public-paths", "lint:wasm-bevy-client", "lint:wasm-client", "lint:wasm-mquad", "lint:wasm-shared", "test:naia-benches:component_kind_wire", "test:naia-benches:local_entity_wire", "test:naia-benches:many_kinds_no_64_cap", "test:naia-benches:naia_benches", "test:naia-benches:static_split_bytes", "test:naia-bevy-client:client_marker_bevy", "test:naia-bevy-client:naia_bevy_client", "test:naia-bevy-server:apply_receive_output_with_sim_receiver", "test:naia-bevy-server:authority_commands_bevy", "test:naia-bevy-server:change_tracker_order", "test:naia-bevy-server:cross_frame_enable_bevy", "test:naia-bevy-server:despawn_app_removed_entity", "test:naia-bevy-server:naia_bevy_server", "test:naia-bevy-server:replicated_resources_bevy", "test:naia-bevy-server:request_after_reconnect_client_plugin", "test:naia-bevy-server:request_events_pump_after_idle", "test:naia-bevy-server:scope_change_retry_survivability", "test:naia-bevy-server:send_message_to_address", "test:naia-bevy-server:send_message_to_user", "test:naia-bevy-server:send_preamble_split", "test:naia-bevy-server:send_scope_changes_drain", "test:naia-bevy-server:sim_configure_entity_replication", "test:naia-bevy-server:sim_configure_replication_deferred", "test:naia-bevy-server:sim_converter", "test:naia-bevy-server:sim_enable_entity_replication", "test:naia-bevy-server:sim_event_receiver", "test:naia-bevy-server:sim_host_sync", "test:naia-bevy-server:sim_integration_full_bracket_drive", "test:naia-bevy-server:sim_integration_full_lifecycle", "test:naia-bevy-server:sim_integration_full_panic", "test:naia-bevy-server:sim_integration_full_park", "test:naia-bevy-server:sim_integration_full_shutdown", "test:naia-bevy-server:sim_integration_full_tick_buffer", "test:naia-bevy-server:sim_integration_iris2", "test:naia-bevy-server:sim_integration_schedule_label", "test:naia-bevy-server:sim_mark_entity_as_static", "test:naia-bevy-server:sim_replicated_resources", "test:naia-bevy-server:sim_single_world_drains", "test:naia-bevy-server:snapshot_sender", "test:naia-bevy-server:snapshot_world_wire_identity", "test:naia-bevy-shared:derive_flavor_parity", "test:naia-bevy-shared:facade_tier_parity", "test:naia-bevy-shared:resource_reconnect", "test:naia-ci-checks:check_no_escaping_path_deps", "test:naia-client-socket:naia_client_socket", "test:naia-client:naia_client", "test:naia-compile-fail:compile_fail", "test:naia-derive-core:naia_derive_core", "test:naia-ice-gather-sensor:session_proxy", "test:naia-loom:naia_loom", "test:naia-serde:bit_budget", "test:naia-serde:malformed_input", "test:naia-serde:naia_serde", "test:naia-serde:serde_roundtrip", "test:naia-server-socket-demo:naia-server-socket-demo", "test:naia-server-socket:naia_server_socket", "test:naia-server:naia_server", "test:naia-shared:applied_cause_evidence", "test:naia-shared:delegation_tag_stability", "test:naia-shared:derive_enum", "test:naia-shared:derive_message_enum", "test:naia-shared:derive_replicate", "test:naia-shared:derive_shorthand_guard", "test:naia-shared:derive_struct", "test:naia-shared:derive_tuple_struct", "test:naia-shared:derive_unit_struct", "test:naia-shared:det1_quat_normalize_probe", "test:naia-shared:disconnect_reason_wire_stability", "test:naia-shared:handshake_header_wire_stability", "test:naia-shared:key_generator", "test:naia-shared:naia_shared", "test:naia-shared:packet_type_wire_stability", "test:naia-shared:reject_reason_wire_stability", "test:naia-shared:structural_registries", "test:naia-shared:unlabeled_surfaces", "test:naia-socket-shared:naia_socket_shared", "test:naia-spec-tool:naia-spec-tool", "test:naia-test-harness:12_reconnect_cancel", "test:naia-test-harness:command_resend_identity", "test:naia-test-harness:evidence_opt_in_bound", "test:naia-test-harness:g8_real_ack_byte_identity", "test:naia-test-harness:g9pre_resident_pipelined_byte_identity", "test:naia-test-harness:integration_only_00_common", "test:naia-test-harness:integration_only_01_connection_lifecycle", "test:naia-test-harness:integration_only_02_static_entities", "test:naia-test-harness:integration_only_02_transport", "test:naia-test-harness:integration_only_03_messaging", "test:naia-test-harness:integration_only_09_entity_ownership", "test:naia-test-harness:integration_only_10_entity_delegation", "test:naia-test-harness:integration_only_11_cross_feature_delegation", "test:naia-test-harness:integration_only_11_cross_feature_delegation_no_default_features", "test:naia-test-harness:lagged_send_drops_final_value", "test:naia-test-harness:naia_test_harness", "test:naia-test-harness:namako_gate", "test:naia-test-harness:parallel_send_matches_serial", "test:naia-test-harness:pipeline_bracket", "test:naia-test-harness:pipeline_recv_send_independent", "test:naia-test-harness:pipelined_admission", "test:naia-test-harness:preapply_messages", "test:naia-test-harness:quiet_evidence_both_frontiers", "test:naia-test-harness:quiet_request_response_after_idle", "test:naia-test-harness:quiet_tick_progress", "test:naia-test-harness:replicated_resources", "test:naia-test-harness:router_basic", "test:naia-test-harness:send_gate_finalizes_drained_acks", "test:naia-test-harness:typed_request_refusals", "test:naia-test-harness:world_server_enum_shell", "test:namako-gate:scenarios"]
+
+[siblings]
+namako = "becdba2f94a7087aee0c144f265b7653921a7d32"
+
+[effective]
+"lint:clippy" = "b07fdc3fc5c06127c8341babaf4aa32b56a1db6714cf8b3bcd04013cb6bb8fdb"
+"lint:fmt" = "6d5a85e84a6748a5a566f6e9e2f6931123d4b07c6caba995812d5ef9ef2f35b2"
+"lint:native-check" = "0913248da36d35582fb999e1fae1d6516e990d963c140a09db094ea8a9ba085e"
+"lint:public-paths" = "0724cfa04efec904f0b8b0afcd4f114d6fea23ae6aa7e6cd492f92c41e62858c"
+"lint:wasm-bevy-client" = "78f87a7e0e398bd3bb192537614974fdcdb97d94f4ea3daa4dfc41b5c4893fab"
+"lint:wasm-client" = "695db7fe40feec6ae4b5e42a4d8b6d1e35316ce65a81399ed9ab011b135f3816"
+"lint:wasm-mquad" = "fd572485ba728b75b071e0e28dd7de2248469d129b13e369c6ccba5efe017100"
+"lint:wasm-shared" = "bc05b99ba0ed0bcbadee53b96bcb14ed804834cca31df352fa0edd1b706b7ef3"
+"test:naia-benches:component_kind_wire" = "e9013eb3b8bfcae80b5262e8bc72d54f0dd9c4998515d62cde9add665b778db6"
+"test:naia-benches:local_entity_wire" = "21d39c988b79046bfd860c3bf00637e652ab2ef13eb1f83bdca81e26dec0822a"
+"test:naia-benches:many_kinds_no_64_cap" = "6562231a2b41c74aa4cd1579c3e8a866029466c9502755a1e8cef7222e8a1adf"
+"test:naia-benches:naia_benches" = "96a262f438c4fe3c7a6d0012b9328bbe9e98eb8cd7b46d02fdf8b6a31792ab3b"
+"test:naia-benches:static_split_bytes" = "7828462f3e010c225c5275603f080ad7e45ca6b317f10f4fc34fef9ae9102d9d"
+"test:naia-bevy-client:client_marker_bevy" = "4cffe0a11d5f77eb153b7a1f410548222698c1f727729ceb8a2bc6d71705734c"
+"test:naia-bevy-client:naia_bevy_client" = "5cd7290f720fa6ca8c7046fe8ddd94f857d69c95b45a494adc4117661e69a23c"
+"test:naia-bevy-server:apply_receive_output_with_sim_receiver" = "3e75cbd42dca68d24c2bf7e7a45d42455c257e2a76f42c13a08d1f9478c6b1cc"
+"test:naia-bevy-server:authority_commands_bevy" = "abcfb54fd21947aeb5319625f571b34b636825b70b6d4016b5b2766c16d698a4"
+"test:naia-bevy-server:change_tracker_order" = "5a70be08e8452fac17f4fd5149f7c80af60bb2ceb81955fb2942eb01aabbbd65"
+"test:naia-bevy-server:cross_frame_enable_bevy" = "b03cee097a78661dba47e7131dd7ce8b577704e61a6193342924e4b404430ad1"
+"test:naia-bevy-server:despawn_app_removed_entity" = "95f8b66dad9518bc0b59e17e5048bcf0b0cd6c1b849cbd0bd5ef71f73850a5bf"
+"test:naia-bevy-server:naia_bevy_server" = "0059366f2ab498e6255ca5a80cc96655490f805ced609c99493faa794404677c"
+"test:naia-bevy-server:replicated_resources_bevy" = "1ecd4834f43b6aa86d42f2387c908ad899f7e7ab0ed8a124d9386706871c9f60"
+"test:naia-bevy-server:request_after_reconnect_client_plugin" = "c28547a5cd42fcd066ebfd74a626b995f8efc694714ee0927abfb67e8fae87c8"
+"test:naia-bevy-server:request_events_pump_after_idle" = "cd8cd522f5c6da5c639297718373a8ac82a59ad64abdd80c99fac0e38f7e693d"
+"test:naia-bevy-server:scope_change_retry_survivability" = "bd8d47cc107a7c3e85deb9286c58b08899f8026d90b325dde63f3b8cae080108"
+"test:naia-bevy-server:send_message_to_address" = "1fa0e3121f433f7028646f0438050101ad3fa8cd2c68fc3b92db6bd5a7a9ac71"
+"test:naia-bevy-server:send_message_to_user" = "1d7c39121ee760879406b72412bd79b3aacb611966a02953f94fa59f69057223"
+"test:naia-bevy-server:send_preamble_split" = "4cb44a2c911cff29666483502f89c8252f98dacec6817ff8e39d85d1b9b4cd35"
+"test:naia-bevy-server:send_scope_changes_drain" = "bc003553c6309eb46ecce92b4434cf793d46dc7946b1a2e68552cab04e4adc8e"
+"test:naia-bevy-server:sim_configure_entity_replication" = "14e19249b806e713b6bd825b56887849b97b91437903f5294458c0d7176a3ad1"
+"test:naia-bevy-server:sim_configure_replication_deferred" = "fd2798c7a5f7a17efd530c23314ace418cfc46d2c51cf24b3d0c630034a7255a"
+"test:naia-bevy-server:sim_converter" = "187d3b249e81b96dc66f1b0cbc9e428c56518d283d53eea9c59b5150c356c53c"
+"test:naia-bevy-server:sim_enable_entity_replication" = "0114495f81e66aef70bc594540718fc844b0296cfd1d32c4232208b5c1217926"
+"test:naia-bevy-server:sim_event_receiver" = "b8780d86310fb50968b9bbe886025b096a1d3bb6f6ba688f35ec32be683b5243"
+"test:naia-bevy-server:sim_host_sync" = "91f2dda1e030dd10228ee950cff571609d261014995597e3be8b9355b2ce2544"
+"test:naia-bevy-server:sim_integration_full_bracket_drive" = "3c3b81f46194f05b27eeaee118b9bd12eb3ef2891efe5d6d23aefb2dd94038f3"
+"test:naia-bevy-server:sim_integration_full_lifecycle" = "a9b3f4cd4b3b515557bcc9d22b6785b328777da320780b8fe4bfa95ad929020d"
+"test:naia-bevy-server:sim_integration_full_panic" = "d510473296c6a6b83511ca724262e24fdddde9df813b411eb071044aeaab94f5"
+"test:naia-bevy-server:sim_integration_full_park" = "587cc98328c43658041978af04cd5596edf9952c588cf47842a8394c6843b644"
+"test:naia-bevy-server:sim_integration_full_shutdown" = "62a5f13b4abf07a6d8689472d4b4a42496cc965e70c93d6b14e23bc4e9426d32"
+"test:naia-bevy-server:sim_integration_full_tick_buffer" = "b46a1b61156e559aea8c947b2243f4cad3572d567d9f6f52874e6a840a2f4a62"
+"test:naia-bevy-server:sim_integration_iris2" = "632e78ac0551e5ae5874bf55ab270f5fd27576d718943d8309ad3b2903b15075"
+"test:naia-bevy-server:sim_integration_schedule_label" = "ee0a99adea37ea1460f68cacb99836de04e38466fe43abf723bb0b54e46b6d24"
+"test:naia-bevy-server:sim_mark_entity_as_static" = "3b93375e5c9c2b68e6bc266f7be13fee3a30a3db794b08bf8a326030636274fb"
+"test:naia-bevy-server:sim_replicated_resources" = "316d7eb09e3cc8763c3d5ea26e7764d776e2c3d33513709cabcfa405c59cdb4b"
+"test:naia-bevy-server:sim_single_world_drains" = "d68cb1522a305bf81aaa29f7a4bdac897e91e937a800cef1e6c996ddbfa9054b"
+"test:naia-bevy-server:snapshot_sender" = "186364b9fa776371114a46872e6771756a2bb3e9ca25293518c537acd3b9b90a"
+"test:naia-bevy-server:snapshot_world_wire_identity" = "da8afaf38c5a3568a51986a179a1b57029a2757c30570f2e89f7f627cd53b5ea"
+"test:naia-bevy-shared:derive_flavor_parity" = "af921040f1d062cbae30a8ef5e6603562797e7a0a57975206d9af0ea69690cf4"
+"test:naia-bevy-shared:facade_tier_parity" = "bc1366f07018db45a8ad87458bf0f69bd1043ad45373f0ad2951db0df650c7ba"
+"test:naia-bevy-shared:resource_reconnect" = "cdd4c81ac4046d2d6f158a044fe5467c3d55f81cd5975d13cac67140c73df888"
+"test:naia-ci-checks:check_no_escaping_path_deps" = "f3802a8df6df877df7a83fa21e6734bbe5092562da7b8afdc9b0e169f6bb9d3c"
+"test:naia-client-socket:naia_client_socket" = "4f0aa710d98566dfd831d8cafbe088236c23bab12b4cca33344d31bfef4bd4cf"
+"test:naia-client:naia_client" = "fe1920825098d4d992ccb877f859bc4513992826a6916ad13eedd82fd76c8d07"
+"test:naia-compile-fail:compile_fail" = "d9f4ad111be8dd6bfad10477a7b11754317a93809208802957ae9901f15afa45"
+"test:naia-derive-core:naia_derive_core" = "06a974374588c5505575dd5155c7e22aa07f72ef99b6848405bedbe09e474615"
+"test:naia-ice-gather-sensor:session_proxy" = "0ed79547359947490f0663b6c41a5d4a95745c6e0273c25ac2196e8c2f0b8df9"
+"test:naia-loom:naia_loom" = "4ed8b07bf5ad8633e1f0ec80ae3d4dbe5454378665d3dfd1f38f2535af9dc639"
+"test:naia-serde:bit_budget" = "14016b454ba55b69070f1563dba31bc44f2f891996e2811daefc93001b7393f1"
+"test:naia-serde:malformed_input" = "408601d3549755e509e934efd3aa987030b336aa0d20a758f5b700fd1d44decb"
+"test:naia-serde:naia_serde" = "15785c80130aee71f6dfd75c02d6f4f1106962c6f3505b17150fa6c72f96cf55"
+"test:naia-serde:serde_roundtrip" = "157fccb86754e464b99f9cde6a2ddb9f6d3e5f26dce81a082e277807472ec0d4"
+"test:naia-server-socket-demo:naia-server-socket-demo" = "4dc24728465903c400fe87a55b0bd79f140b796805dd0a366d17a894259afe08"
+"test:naia-server-socket:naia_server_socket" = "e3b14ca3f5813c22354d25688913d84b541189cd5fa54f4669db58e230f9edfa"
+"test:naia-server:naia_server" = "a801a3d8ba73a263eeb9fc49edd3a608671633d09c7ccbdbe1af12181776c998"
+"test:naia-shared:applied_cause_evidence" = "c83bb40341e5a7fcf09887e73aca538ad55362b3190bda80b203d22ab52c51ed"
+"test:naia-shared:delegation_tag_stability" = "09d64c3b4d6ce3fea4a8d131fadeae3539f187dd7440f5c5fa5ac21bdea13655"
+"test:naia-shared:derive_enum" = "d331b746eb4b9699137115f1c944654a4fd38692e5b9950a1fee6561e210e084"
+"test:naia-shared:derive_message_enum" = "0890b2aeee527d2547185964b2a9dc8b59d561de98a5a097930307dcb456c753"
+"test:naia-shared:derive_replicate" = "d0499e4ddc33cb222c83c1de96e44840373394e61aa669f47c8c14ec298220aa"
+"test:naia-shared:derive_shorthand_guard" = "b379c3fc8598cd6f9e96f24d77b67168fb446c3a0f98e2aa0b1aa6c2e88f93e1"
+"test:naia-shared:derive_struct" = "dd11ba5f9c4c008d3757f125ce0e937efa25708dc59edc6ce6bc46b5d11b02bd"
+"test:naia-shared:derive_tuple_struct" = "412130b6e092034051260a74c90a1a7c50f8b9df2388b22e12a2786738abb0a0"
+"test:naia-shared:derive_unit_struct" = "76fdc29df01bedce7e8a5a27ff5f769aee98f91267a72b4aba9097f4745fa5fb"
+"test:naia-shared:det1_quat_normalize_probe" = "3c70bdf1634ee0bdcf5efba1cc3fe5e39c6b1cbb791cf421d1d642ca05c1d201"
+"test:naia-shared:disconnect_reason_wire_stability" = "fa0d96bc5ed88372260cbe73c48382502bb5bf1792981fdf6c868333bfcab2b9"
+"test:naia-shared:handshake_header_wire_stability" = "ff192005ad846e948976a200324a328f603a384643a3d929bf57ea9e0232ee19"
+"test:naia-shared:key_generator" = "7d53848d2e91e8d11c2aa73df8978cb06d1ba04e92efad12446ba2b89fa140d4"
+"test:naia-shared:naia_shared" = "c3506e86533b91f08ca3eb7fccbd7dc29a2128f8275fb86ba8ed446c48328905"
+"test:naia-shared:packet_type_wire_stability" = "067b9970acd163f6b44029e23d39bb80a247ff6f60cece61100f6aedbadbc4d7"
+"test:naia-shared:reject_reason_wire_stability" = "86ff00191f3b3c4e90d6b8e2ef5511e016f2f3fa5765c7ca7d705c928d5eccb7"
+"test:naia-shared:structural_registries" = "916dbe13993c12f2e5b05958d7783cb490317602aff43a454d483c91d74a1435"
+"test:naia-shared:unlabeled_surfaces" = "fb0ba09dbf895616709bf840ac1726f9e075bf8289368c004f6c03826e7a1e8c"
+"test:naia-socket-shared:naia_socket_shared" = "f1a7a4855eb4066f0630742a6ae52ddc345fb9faae69d0271a4c81b81b534867"
+"test:naia-spec-tool:naia-spec-tool" = "e079885a55db6137545e64198d200b4f08886c4026a915d7ba1e27d9567e45bb"
+"test:naia-test-harness:12_reconnect_cancel" = "d19c7e58e5516ec7fc368124752741a6e731210104ad432a633e4d747a734529"
+"test:naia-test-harness:command_resend_identity" = "a7e724a66cbec65f182b9257909348f0698ce632a69a76f8ffd303cae24bc800"
+"test:naia-test-harness:evidence_opt_in_bound" = "a3107f477c09f03ee040ceee7b22299513ce82cb722c9075fd378f585f193282"
+"test:naia-test-harness:g8_real_ack_byte_identity" = "da82e3b666c2d2bda2ab19ac10884b21deb843df5f8afd1d355c231e010bb18c"
+"test:naia-test-harness:g9pre_resident_pipelined_byte_identity" = "26d854c5d5bbcb1de85032e470681dddecb5cf160e28222bc8a86fef4ad3a266"
+"test:naia-test-harness:integration_only_00_common" = "ace13d5c8656b4fe5bf918c09baa98ed5c0b080ab011fcf40a4ede8b2d72859a"
+"test:naia-test-harness:integration_only_01_connection_lifecycle" = "8076e5f1acde21c20847bfcd13e9348466561fc1ca07e2e67bff0397a9b8a21d"
+"test:naia-test-harness:integration_only_02_static_entities" = "7d754ec47403f80e42b9a886d8017d11600329eda3c1b53861348d2ee0042ac9"
+"test:naia-test-harness:integration_only_02_transport" = "cb604945f02591aaa1ee46bc5226fb07c276a5ee06fe72f31a33b1cbd249c630"
+"test:naia-test-harness:integration_only_03_messaging" = "fd4c418678437a0be7702e7609318422cb8307aa2b33099976beada685d5681a"
+"test:naia-test-harness:integration_only_09_entity_ownership" = "edbb6800da5210e053515c6c853182391abc78a289b8964dc93f4c70f4dd6f7a"
+"test:naia-test-harness:integration_only_10_entity_delegation" = "5296e4948ff459144a4de6d9c5415b4ddb1e7cc2c23a23a1c900c493611d7fdb"
+"test:naia-test-harness:integration_only_11_cross_feature_delegation" = "5dba85faa3ba8a705097b10ab81683cfb90ccb57b2d8342683b18acfc4ea54c5"
+"test:naia-test-harness:integration_only_11_cross_feature_delegation_no_default_features" = "da461881c1f84b89d467e21af8d0c0e794cd2b069330e05a1f3ac5b243afadb1"
+"test:naia-test-harness:lagged_send_drops_final_value" = "e216aca2d2d53bbfcee9f060ddbede5b144bdd091b52eaa0df83816bb7fd0b02"
+"test:naia-test-harness:naia_test_harness" = "9d87f2bff3c728f29c93d83a19b1c301dc39d24c90deab28f4739eb17a01b983"
+"test:naia-test-harness:namako_gate" = "43f339818cd56a847abc49cfffc44385bf0f865774e4413267fec39d556765b9"
+"test:naia-test-harness:parallel_send_matches_serial" = "9208293e326269909ed545d63f1e5ff753c43438412c41ef9a62f1be6f851dd7"
+"test:naia-test-harness:pipeline_bracket" = "088564b3ddaaec6258d6298542f285480a617f2d348e25a193a0f107caa794f0"
+"test:naia-test-harness:pipeline_recv_send_independent" = "c18651a25e4ea5136550d98b21660bbcb8c447ba45a40d85f5090c1f45951c0e"
+"test:naia-test-harness:pipelined_admission" = "276ba9a81a9e6343eb0f992dc48157749c18ab82f11dd86560602f38e5ef8c3a"
+"test:naia-test-harness:preapply_messages" = "9e170fd33193c1d213287a9f5173d9bb96782460eaa07b8333938b6d1b939122"
+"test:naia-test-harness:quiet_evidence_both_frontiers" = "c6706dd5be0e940f03615eaee330ef7cf996957c368588d90627d5c7eb10ada5"
+"test:naia-test-harness:quiet_request_response_after_idle" = "3d6dfb397a5b5370df57eb29b68e1465b919da5d9c7f4840697279bf1d9d6c8c"
+"test:naia-test-harness:quiet_tick_progress" = "7d324bd5bdea9ac8f859481a677bc6d09186faa438500e70c5918080be29282e"
+"test:naia-test-harness:replicated_resources" = "c94c220823de2fca6945c88dd1f6606285904e3dda8d4a2b3cc4cd1600b8b69a"
+"test:naia-test-harness:router_basic" = "8ae1312c6f5d1709994ffbb6f43e99045f7a8a676f365a0709f327d31b0b46cf"
+"test:naia-test-harness:send_gate_finalizes_drained_acks" = "917efe3bf3a8d5cbbc59e50f068c965d61fab891e7e4e28b56c2699560390fc6"
+"test:naia-test-harness:typed_request_refusals" = "1ec598f85421df344f29a2bac355e43f87e0d6fd6efcfa09017d62b96ec291cd"
+"test:naia-test-harness:world_server_enum_shell" = "e6a6c60a9d6fba4c0c2c144fa5da51c47bdc66395e3b8eff8d9eaac52df290bb"
+"test:namako-gate:scenarios" = "15d1d1c696307182bedf0f0121a43f059719f4ea7a74a2c4f9f2eb080fba4170"
+
+[sibling_trees]
+namako = "d09086b0eb14f84e2faa6fb844724eb9008c94da"
+
+[receipts]
+"lint:clippy" = "1f2fe1149d015f2d93b98d65415e6d4ea95013f3110d5610aeec2ec2903a3f13"
+"lint:fmt" = "5d0768145aae24b65005bb2b884fd607bac6386dc416a1e944db8993d50a0814"
+"lint:native-check" = "55663bd2d1d665488d566fad09eb2db2ed00419c5502f2908007e06995a5c187"
+"lint:public-paths" = "57d82217f3c64f9dafeff88a6a5e4aa3087839fd475bced1ba30b8326584481e"
+"lint:wasm-bevy-client" = "27a076c4dbb020bfe18ee27c60d61d1c51defd89534f86dbf3c88c851a71eedf"
+"lint:wasm-client" = "c0a992677ea5e75342547b923260e7d10a907df108c5d1ff83a0b037ec846f7a"
+"lint:wasm-mquad" = "97125c63bc7f4e92bf5c5bc5a013f691e8715b2a2556780e5bb9135c1848e787"
+"lint:wasm-shared" = "b753100f164c7e4c45def06c5c7815480fd3b85990b6d0147a89e5f232734a05"
+"test:naia-benches:component_kind_wire" = "254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b"
+"test:naia-benches:local_entity_wire" = "254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b"
+"test:naia-benches:many_kinds_no_64_cap" = "254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b"
+"test:naia-benches:naia_benches" = "b14971e6dcecc6ba0c18be597127d02cdbfa512ebfece2d9c1031d54a2bda74e"
+"test:naia-benches:static_split_bytes" = "254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b"
+"test:naia-bevy-client:client_marker_bevy" = "a50e4480ff6fe29b80094853e92f641963589a69f793f3998254a4a8fa07ef27"
+"test:naia-bevy-client:naia_bevy_client" = "5887d9b1477999d8952bea674aa404a2606aee8c3cb986848e730f859a9f9ff2"
+"test:naia-bevy-server:apply_receive_output_with_sim_receiver" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:authority_commands_bevy" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:change_tracker_order" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:cross_frame_enable_bevy" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:despawn_app_removed_entity" = "cde9fdb820adc715a617e45227234e69f7f6f41e7f6d1b27c2818223ddc6b1da"
+"test:naia-bevy-server:naia_bevy_server" = "1894cd584f3c2f6560980e8337cb7c6d0e25099250781032b9c346650fda3c01"
+"test:naia-bevy-server:replicated_resources_bevy" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:request_after_reconnect_client_plugin" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:request_events_pump_after_idle" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:scope_change_retry_survivability" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:send_message_to_address" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:send_message_to_user" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:send_preamble_split" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:send_scope_changes_drain" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_configure_entity_replication" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_configure_replication_deferred" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_converter" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_enable_entity_replication" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_event_receiver" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_host_sync" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_bracket_drive" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_lifecycle" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_panic" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_park" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_shutdown" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_full_tick_buffer" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_iris2" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_integration_schedule_label" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_mark_entity_as_static" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_replicated_resources" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:sim_single_world_drains" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:snapshot_sender" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-server:snapshot_world_wire_identity" = "89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72"
+"test:naia-bevy-shared:derive_flavor_parity" = "d68aa199dba04c3fa41eaa6b0ba9e8f2b1b85d159bb11ce0ebea1d88868765a2"
+"test:naia-bevy-shared:facade_tier_parity" = "d68aa199dba04c3fa41eaa6b0ba9e8f2b1b85d159bb11ce0ebea1d88868765a2"
+"test:naia-bevy-shared:resource_reconnect" = "3586b45828fea5dd283118445a5267de7df46eaa790ee090761020bc36ed41a4"
+"test:naia-ci-checks:check_no_escaping_path_deps" = "cbfc939ea9e4ea4b6e208c205848633aa25d62fed6c9ef686ab78273390acdb0"
+"test:naia-client-socket:naia_client_socket" = "21f540a9e3e7762edd2826efa876a8f3cb436654bb4d9bcb62329ca6b9395935"
+"test:naia-client:naia_client" = "5dcce6b008752fd34840f7e79d9762b28d25e6d46c3a6d74e7bec321bc91e7a8"
+"test:naia-compile-fail:compile_fail" = "13e763043a94692cc93d799154b7087ce34d749c70bab1e82105fb6fefe37b15"
+"test:naia-derive-core:naia_derive_core" = "be6a54e86c30f3776f8279feb9ea489249a9ae0396d583e4d1c72b2703c716d3"
+"test:naia-ice-gather-sensor:session_proxy" = "d67f5d7a5e769eac96fe14eccaadced633faeae0219a1796e1b6d6a0efaac4c7"
+"test:naia-loom:naia_loom" = "e4344129826e936e27b6dbb52a5e454a7c51909499c0998ef1b8b57b5792cd3b"
+"test:naia-serde:bit_budget" = "1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb"
+"test:naia-serde:malformed_input" = "1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb"
+"test:naia-serde:naia_serde" = "1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb"
+"test:naia-serde:serde_roundtrip" = "1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb"
+"test:naia-server-socket-demo:naia-server-socket-demo" = "bd639be7a1271d59a88ecbb41bdc3e47234eee5e84ca9edc81be47feab22955b"
+"test:naia-server-socket:naia_server_socket" = "060c685be921ab99de7d15640d4f8ccde4a8231e3dd82c083ceee18b02daff30"
+"test:naia-server:naia_server" = "ecab44b8c3cc6f00d34957617f813f0cccde633cc003732c665d85f2de008623"
+"test:naia-shared:applied_cause_evidence" = "7c2d3ddc2e0fe7d434b18a5da55b0d0a79b828147e7f04c356746b42f4bb7f44"
+"test:naia-shared:delegation_tag_stability" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_enum" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_message_enum" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_replicate" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_shorthand_guard" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_struct" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_tuple_struct" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:derive_unit_struct" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:det1_quat_normalize_probe" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:disconnect_reason_wire_stability" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:handshake_header_wire_stability" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:key_generator" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:naia_shared" = "e45d9953c9e257b8c6e8cc7583635bcc2a8318ada19214f42635052a75111b82"
+"test:naia-shared:packet_type_wire_stability" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:reject_reason_wire_stability" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:structural_registries" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-shared:unlabeled_surfaces" = "6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb"
+"test:naia-socket-shared:naia_socket_shared" = "54185361eaaa1beb87f86cfb9433bbf038a00534a33c3f2a21a3ea75d7d47213"
+"test:naia-spec-tool:naia-spec-tool" = "8a7f7a99d5f42b1562395081d52423e05a09a047c7ae0304e10aed956be9568e"
+"test:naia-test-harness:12_reconnect_cancel" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:command_resend_identity" = "35433d9bb953490ed5391ed16dddab3719f410773f7dd5041d4acd0e4faeacb8"
+"test:naia-test-harness:evidence_opt_in_bound" = "73bf5cc324665634df1bf5af7442639ae33f411aeb6f6613d3bb09c0f1056fb6"
+"test:naia-test-harness:g8_real_ack_byte_identity" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:g9pre_resident_pipelined_byte_identity" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_00_common" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_01_connection_lifecycle" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_02_static_entities" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_02_transport" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_03_messaging" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_09_entity_ownership" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_10_entity_delegation" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_11_cross_feature_delegation" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:integration_only_11_cross_feature_delegation_no_default_features" = "5781805e38463eb91dd28ff2eb375682bde4a0888eb2bed0930c0aabb73754e9"
+"test:naia-test-harness:lagged_send_drops_final_value" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:naia_test_harness" = "3558bebdc95cb274b8c2c2167b87edde6394d33ad546b72868bbbc20deed117e"
+"test:naia-test-harness:namako_gate" = "25db993489924a1b8d37dfa756b85ec1a0d6fcc54bc2feab900d3deea71fd54b"
+"test:naia-test-harness:parallel_send_matches_serial" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:pipeline_bracket" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:pipeline_recv_send_independent" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:pipelined_admission" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:preapply_messages" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:quiet_evidence_both_frontiers" = "264d918f2d792a2367deb5822203ac590c7b4f153157eb4255cfd940e819cd54"
+"test:naia-test-harness:quiet_request_response_after_idle" = "b9b68011abc089b0e95d6dfd34a36395523a01469ee8abf32d7f47d349f14481"
+"test:naia-test-harness:quiet_tick_progress" = "d04ce7bbe38cb00fb32c5dc632209455800cb75ef6e26653d991a00d33af3e19"
+"test:naia-test-harness:replicated_resources" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:router_basic" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:send_gate_finalizes_drained_acks" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:typed_request_refusals" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:naia-test-harness:world_server_enum_shell" = "669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd"
+"test:namako-gate:scenarios" = "25db993489924a1b8d37dfa756b85ec1a0d6fcc54bc2feab900d3deea71fd54b"
+
+[proofs.060c685be921ab99de7d15640d4f8ccde4a8231e3dd82c083ceee18b02daff30]
+job = "fdd9770918d8d"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.060c685be921ab99de7d15640d4f8ccde4a8231e3dd82c083ceee18b02daff30.key]
+schema = 12
+scope = "packages:naia-server-socket"
+content = "3e7095c840ead7b1c03c1b3c9b51ac7700918a8c57e0f5564b5df85690b768d6"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-server-socket", "--lib", "--no-fail-fast"]
+
+[proofs.13e763043a94692cc93d799154b7087ce34d749c70bab1e82105fb6fefe37b15]
+job = "fad39770552f2"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.13e763043a94692cc93d799154b7087ce34d749c70bab1e82105fb6fefe37b15.key]
+schema = 12
+scope = "packages:naia-compile-fail"
+content = "25f4f86243b5644595d389238c6a4c43a6b9afe2ff8619969b5894bb404c469b"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-compile-fail", "--test", "compile_fail", "--no-fail-fast"]
+
+[proofs.1894cd584f3c2f6560980e8337cb7c6d0e25099250781032b9c346650fda3c01]
+job = "fdee5802f118d"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.1894cd584f3c2f6560980e8337cb7c6d0e25099250781032b9c346650fda3c01.key]
+schema = 12
+scope = "packages:naia-bevy-server"
+content = "f0afc822ce9b1e590ca8a156c921cf20084f3593e7212d4d33af115c6a770ced"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-bevy-server", "--lib", "--features", "bench_instrumentation,e2e_debug,f3_diag,interior_visibility,pipeline_timing,transport_udp", "--no-fail-fast"]
+
+[proofs.1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb]
+job = "f9be1f5e65a8c"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.1cd76bf3cb043d2e187bce5eee6932d7904cdfd028aea9f7878e860739851bbb.key]
+schema = 12
+scope = "packages:naia-serde"
+content = "a2542ee0cbba625e6e686db5c42cdebaa0483590e459c489a9b6a9d07b775166"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-serde", "--lib", "--test", "bit_budget", "--test", "malformed_input", "--test", "serde_roundtrip", "--no-fail-fast"]
+
+[proofs.1f2fe1149d015f2d93b98d65415e6d4ea95013f3110d5610aeec2ec2903a3f13]
+job = "f74279a04c676"
+head = "ead6be74b3d173f2f4db81c03861880e5a4a0bbc"
+
+[proofs.1f2fe1149d015f2d93b98d65415e6d4ea95013f3110d5610aeec2ec2903a3f13.key]
+schema = 12
+scope = "tree"
+content = "9e27258340ce063c4cb364a51985d2a80df69ddd"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--features", "naia-bevy-client/transport_udp,naia-bevy-client/transport_webrtc,naia-bevy-client/interior_visibility,naia-bevy-metrics/client,naia-bevy-metrics/server,naia-bevy-server/transport_udp,naia-bevy-server/interior_visibility,naia-bevy-shared/address_validation,naia-bevy-shared/transport_local,naia-client/zstd_support,naia-server/zstd_support,naia-client/e2e_debug,naia-server/e2e_debug,naia-server/f3_diag", "--keep-going", "--", "-D", "warnings"]
+
+[proofs.21f540a9e3e7762edd2826efa876a8f3cb436654bb4d9bcb62329ca6b9395935]
+job = "f9862a1e0a631"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.21f540a9e3e7762edd2826efa876a8f3cb436654bb4d9bcb62329ca6b9395935.key]
+schema = 12
+scope = "packages:naia-client-socket"
+content = "e74eb941d11d01fe05fe64fe4fe2532a9bce149ac11f19f0273ba02d4b65df3c"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-client-socket", "--lib", "--features", "mquad", "--no-fail-fast"]
+
+[proofs.254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b]
+job = "feda28476d199"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.254cb71b8fa48866212c53846934cf372bbe5756c7c53b668d6a7f838b65593b.key]
+schema = 12
+scope = "packages:naia-benches"
+content = "2421f24f8f095855288406a20c9e72f330322fab5a6bd76a66de373a29244597"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-benches", "--test", "component_kind_wire", "--test", "local_entity_wire", "--test", "many_kinds_no_64_cap", "--test", "static_split_bytes", "--no-fail-fast"]
+
+[proofs.25db993489924a1b8d37dfa756b85ec1a0d6fcc54bc2feab900d3deea71fd54b]
+job = "ff056da3faf0e"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.25db993489924a1b8d37dfa756b85ec1a0d6fcc54bc2feab900d3deea71fd54b.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-test-harness", "--bin", "namako_gate", "--no-fail-fast"]
+
+[proofs.264d918f2d792a2367deb5822203ac590c7b4f153157eb4255cfd940e819cd54]
+job = "fa9f5d863d19c"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.264d918f2d792a2367deb5822203ac590c7b4f153157eb4255cfd940e819cd54.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "quiet_evidence_both_frontiers", "--features", "deterministic", "--no-fail-fast"]
+
+[proofs.27a076c4dbb020bfe18ee27c60d61d1c51defd89534f86dbf3c88c851a71eedf]
+job = "f0b1eb4fa030b"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.27a076c4dbb020bfe18ee27c60d61d1c51defd89534f86dbf3c88c851a71eedf.key]
+schema = 12
+scope = "packages:naia-bevy-client"
+content = "f4315f5bc6dd70e16e4d47aeb4f856fa6bcba47c092023f1cd309512e200e211"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "clippy", "--locked", "-p", "naia-bevy-client", "--target", "wasm32-unknown-unknown", "--keep-going", "--", "-D", "warnings"]
+
+[proofs.35433d9bb953490ed5391ed16dddab3719f410773f7dd5041d4acd0e4faeacb8]
+job = "f4bf1f6f4aafc"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.35433d9bb953490ed5391ed16dddab3719f410773f7dd5041d4acd0e4faeacb8.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "command_resend_identity", "--features", "deterministic", "--no-fail-fast"]
+
+[proofs.3558bebdc95cb274b8c2c2167b87edde6394d33ad546b72868bbbc20deed117e]
+job = "f6fbea977d944"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.3558bebdc95cb274b8c2c2167b87edde6394d33ad546b72868bbbc20deed117e.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--lib", "--features", "e2e_debug,test_utils", "--no-fail-fast"]
+
+[proofs.3586b45828fea5dd283118445a5267de7df46eaa790ee090761020bc36ed41a4]
+job = "fb1a1b6b4af4f"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.3586b45828fea5dd283118445a5267de7df46eaa790ee090761020bc36ed41a4.key]
+schema = 12
+scope = "packages:naia-bevy-shared"
+content = "0c08fd01c682f924884309ab592dd25983ebbc480fbcf4cada3107b7cdfa7a31"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-bevy-shared", "--test", "resource_reconnect", "--no-fail-fast"]
+
+[proofs.54185361eaaa1beb87f86cfb9433bbf038a00534a33c3f2a21a3ea75d7d47213]
+job = "fb89ca0d60ab8"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.54185361eaaa1beb87f86cfb9433bbf038a00534a33c3f2a21a3ea75d7d47213.key]
+schema = 12
+scope = "packages:naia-socket-shared"
+content = "e950d134964501f4162a72931fbfc30f33a607a4941fa82c2156b5f1b17fef41"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-socket-shared", "--lib", "--features", "test_time,wbindgen", "--no-fail-fast"]
+
+[proofs.55663bd2d1d665488d566fad09eb2db2ed00419c5502f2908007e06995a5c187]
+job = "f0095c8cffeaa"
+head = "ead6be74b3d173f2f4db81c03861880e5a4a0bbc"
+
+[proofs.55663bd2d1d665488d566fad09eb2db2ed00419c5502f2908007e06995a5c187.key]
+schema = 12
+scope = "tree"
+content = "9e27258340ce063c4cb364a51985d2a80df69ddd"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "check", "--workspace", "--all-targets", "--keep-going"]
+
+[proofs.5781805e38463eb91dd28ff2eb375682bde4a0888eb2bed0930c0aabb73754e9]
+job = "fb35f39f2f737"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.5781805e38463eb91dd28ff2eb375682bde4a0888eb2bed0930c0aabb73754e9.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "integration_only_11_cross_feature_delegation_no_default_features", "--no-default-features", "--no-fail-fast"]
+
+[proofs.57d82217f3c64f9dafeff88a6a5e4aa3087839fd475bced1ba30b8326584481e]
+job = "f966b53a5104d"
+head = "ead6be74b3d173f2f4db81c03861880e5a4a0bbc"
+
+[proofs.57d82217f3c64f9dafeff88a6a5e4aa3087839fd475bced1ba30b8326584481e.key]
+schema = 12
+scope = "tree"
+content = "9e27258340ce063c4cb364a51985d2a80df69ddd"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-ci-checks", "--bin", "check_no_escaping_path_deps", "--no-fail-fast"]
+
+[proofs.5887d9b1477999d8952bea674aa404a2606aee8c3cb986848e730f859a9f9ff2]
+job = "fbf68073e14cf"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.5887d9b1477999d8952bea674aa404a2606aee8c3cb986848e730f859a9f9ff2.key]
+schema = 12
+scope = "packages:naia-bevy-client"
+content = "f4315f5bc6dd70e16e4d47aeb4f856fa6bcba47c092023f1cd309512e200e211"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-bevy-client", "--lib", "--features", "f3_diag,interior_visibility,transport_udp", "--no-fail-fast"]
+
+[proofs.5dcce6b008752fd34840f7e79d9762b28d25e6d46c3a6d74e7bec321bc91e7a8]
+job = "f804ca5b985ee"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.5dcce6b008752fd34840f7e79d9762b28d25e6d46c3a6d74e7bec321bc91e7a8.key]
+schema = 12
+scope = "packages:naia-client"
+content = "3876090667a780d51cef9568831b61d31171284f6d1acaf312c503e5a837764c"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-client", "--lib", "--features", "e2e_debug,f3_diag,transport_udp,zstd_support", "--no-fail-fast"]
+
+[proofs.669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd]
+job = "fa7d308a3768f"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.669a41bcd2be954247bca05e44d060c26860ca788ac385bcecb2d67f118901bd.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-test-harness", "--test", "12_reconnect_cancel", "--test", "g8_real_ack_byte_identity", "--test", "g9pre_resident_pipelined_byte_identity", "--test", "integration_only_00_common", "--test", "integration_only_01_connection_lifecycle", "--test", "integration_only_02_static_entities", "--test", "integration_only_02_transport", "--test", "integration_only_03_messaging", "--test", "integration_only_09_entity_ownership", "--test", "integration_only_10_entity_delegation", "--test", "integration_only_11_cross_feature_delegation", "--test", "lagged_send_drops_final_value", "--test", "parallel_send_matches_serial", "--test", "pipeline_bracket", "--test", "pipeline_recv_send_independent", "--test", "pipelined_admission", "--test", "preapply_messages", "--test", "replicated_resources", "--test", "router_basic", "--test", "send_gate_finalizes_drained_acks", "--test", "typed_request_refusals", "--test", "world_server_enum_shell", "--features", "entity_delegation", "--no-fail-fast"]
+
+[proofs.6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb]
+job = "fa82f505c34c1"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.6e7f76ed59ad193fe83fec61bc648ad41d540f86048a68efc1589f9657ba9bbb.key]
+schema = 12
+scope = "packages:naia-shared"
+content = "8c9f9a3296f0ec9143168d8069e6dfcf4c8e78b0c9da9f604866c73cf779a46e"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-shared", "--test", "delegation_tag_stability", "--test", "derive_enum", "--test", "derive_message_enum", "--test", "derive_replicate", "--test", "derive_shorthand_guard", "--test", "derive_struct", "--test", "derive_tuple_struct", "--test", "derive_unit_struct", "--test", "det1_quat_normalize_probe", "--test", "disconnect_reason_wire_stability", "--test", "handshake_header_wire_stability", "--test", "key_generator", "--test", "packet_type_wire_stability", "--test", "reject_reason_wire_stability", "--test", "structural_registries", "--test", "unlabeled_surfaces", "--no-fail-fast"]
+
+[proofs.73bf5cc324665634df1bf5af7442639ae33f411aeb6f6613d3bb09c0f1056fb6]
+job = "f021128c6120d"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.73bf5cc324665634df1bf5af7442639ae33f411aeb6f6613d3bb09c0f1056fb6.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "evidence_opt_in_bound", "--features", "deterministic", "--no-fail-fast"]
+
+[proofs.7c2d3ddc2e0fe7d434b18a5da55b0d0a79b828147e7f04c356746b42f4bb7f44]
+job = "f8076daadd502"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.7c2d3ddc2e0fe7d434b18a5da55b0d0a79b828147e7f04c356746b42f4bb7f44.key]
+schema = 12
+scope = "packages:naia-shared"
+content = "8c9f9a3296f0ec9143168d8069e6dfcf4c8e78b0c9da9f604866c73cf779a46e"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-shared", "--test", "applied_cause_evidence", "--no-fail-fast"]
+
+[proofs.89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72]
+job = "f2d34b798cdcf"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.89a3fae9778e1c46cc8cac67ef55fc6a4605ce3335c5adc6801fe48c7a4f8b72.key]
+schema = 12
+scope = "packages:naia-bevy-server"
+content = "f0afc822ce9b1e590ca8a156c921cf20084f3593e7212d4d33af115c6a770ced"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-bevy-server", "--test", "apply_receive_output_with_sim_receiver", "--test", "authority_commands_bevy", "--test", "change_tracker_order", "--test", "cross_frame_enable_bevy", "--test", "replicated_resources_bevy", "--test", "request_after_reconnect_client_plugin", "--test", "request_events_pump_after_idle", "--test", "scope_change_retry_survivability", "--test", "send_message_to_address", "--test", "send_message_to_user", "--test", "send_preamble_split", "--test", "send_scope_changes_drain", "--test", "sim_configure_entity_replication", "--test", "sim_configure_replication_deferred", "--test", "sim_converter", "--test", "sim_enable_entity_replication", "--test", "sim_event_receiver", "--test", "sim_host_sync", "--test", "sim_integration_full_bracket_drive", "--test", "sim_integration_full_lifecycle", "--test", "sim_integration_full_panic", "--test", "sim_integration_full_park", "--test", "sim_integration_full_shutdown", "--test", "sim_integration_full_tick_buffer", "--test", "sim_integration_iris2", "--test", "sim_integration_schedule_label", "--test", "sim_mark_entity_as_static", "--test", "sim_replicated_resources", "--test", "sim_single_world_drains", "--test", "snapshot_sender", "--test", "snapshot_world_wire_identity", "--no-fail-fast"]
+
+[proofs.8a7f7a99d5f42b1562395081d52423e05a09a047c7ae0304e10aed956be9568e]
+job = "f0cac11b3e679"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.8a7f7a99d5f42b1562395081d52423e05a09a047c7ae0304e10aed956be9568e.key]
+schema = 12
+scope = "packages:naia-spec-tool"
+content = "797bb7506c9a63d6cf645910c6c6fd0efc6d5bb11db4b06386482c953ded8d4b"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-spec-tool", "--bin", "naia-spec-tool", "--no-fail-fast"]
+
+[proofs.97125c63bc7f4e92bf5c5bc5a013f691e8715b2a2556780e5bb9135c1848e787]
+job = "f213f4ecbdfcb"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.97125c63bc7f4e92bf5c5bc5a013f691e8715b2a2556780e5bb9135c1848e787.key]
+schema = 12
+scope = "packages:naia-client-socket,naia-socket-shared"
+content = "e74eb941d11d01fe05fe64fe4fe2532a9bce149ac11f19f0273ba02d4b65df3c"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "clippy", "--locked", "-p", "naia-socket-shared", "-p", "naia-client-socket", "--target", "wasm32-unknown-unknown", "--features", "mquad", "--keep-going", "--", "-D", "warnings"]
+
+[proofs.a50e4480ff6fe29b80094853e92f641963589a69f793f3998254a4a8fa07ef27]
+job = "f875f0b1af9b5"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.a50e4480ff6fe29b80094853e92f641963589a69f793f3998254a4a8fa07ef27.key]
+schema = 12
+scope = "packages:naia-bevy-client"
+content = "f4315f5bc6dd70e16e4d47aeb4f856fa6bcba47c092023f1cd309512e200e211"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-bevy-client", "--test", "client_marker_bevy", "--no-fail-fast"]
+
+[proofs.b14971e6dcecc6ba0c18be597127d02cdbfa512ebfece2d9c1031d54a2bda74e]
+job = "fc5a82f2c140c"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.b14971e6dcecc6ba0c18be597127d02cdbfa512ebfece2d9c1031d54a2bda74e.key]
+schema = 12
+scope = "packages:naia-benches"
+content = "2421f24f8f095855288406a20c9e72f330322fab5a6bd76a66de373a29244597"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-benches", "--lib", "--no-fail-fast"]
+
+[proofs.b753100f164c7e4c45def06c5c7815480fd3b85990b6d0147a89e5f232734a05]
+job = "fbb0d4cd6cff8"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.b753100f164c7e4c45def06c5c7815480fd3b85990b6d0147a89e5f232734a05.key]
+schema = 12
+scope = "packages:naia-shared"
+content = "8c9f9a3296f0ec9143168d8069e6dfcf4c8e78b0c9da9f604866c73cf779a46e"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "clippy", "--locked", "-p", "naia-shared", "--target", "wasm32-unknown-unknown", "--features", "wbindgen", "--keep-going", "--", "-D", "warnings"]
+
+[proofs.b9b68011abc089b0e95d6dfd34a36395523a01469ee8abf32d7f47d349f14481]
+job = "f37a00429a7c0"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.b9b68011abc089b0e95d6dfd34a36395523a01469ee8abf32d7f47d349f14481.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "quiet_request_response_after_idle", "--features", "deterministic", "--no-fail-fast"]
+
+[proofs.bd639be7a1271d59a88ecbb41bdc3e47234eee5e84ca9edc81be47feab22955b]
+job = "fc1ecb39f64a4"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.bd639be7a1271d59a88ecbb41bdc3e47234eee5e84ca9edc81be47feab22955b.key]
+schema = 12
+scope = "packages:naia-server-socket-demo"
+content = "a73c27781b6506d276582df7ba484d3999f3a6ed1b2d040beaf6ed99a8d6a4b0"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-server-socket-demo", "--bin", "naia-server-socket-demo", "--no-fail-fast"]
+
+[proofs.be6a54e86c30f3776f8279feb9ea489249a9ae0396d583e4d1c72b2703c716d3]
+job = "fab3f086967ef"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.be6a54e86c30f3776f8279feb9ea489249a9ae0396d583e4d1c72b2703c716d3.key]
+schema = 12
+scope = "packages:naia-derive-core"
+content = "bc82d9dc619f876f52235147aaf995b41cdd309c78a4d06275b1e9fd1d35f97a"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--config", 'build.rustflags=["--cfg","loom"]', "-p", "naia-derive-core", "--lib", "--no-fail-fast"]
+
+[proofs.c0a992677ea5e75342547b923260e7d10a907df108c5d1ff83a0b037ec846f7a]
+job = "fe73e74e548e7"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.c0a992677ea5e75342547b923260e7d10a907df108c5d1ff83a0b037ec846f7a.key]
+schema = 12
+scope = "packages:naia-client"
+content = "3876090667a780d51cef9568831b61d31171284f6d1acaf312c503e5a837764c"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "clippy", "--locked", "-p", "naia-client", "--target", "wasm32-unknown-unknown", "--features", "wbindgen", "--keep-going", "--", "-D", "warnings"]
+
+[proofs.cbfc939ea9e4ea4b6e208c205848633aa25d62fed6c9ef686ab78273390acdb0]
+job = "fc42972078bba"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.cbfc939ea9e4ea4b6e208c205848633aa25d62fed6c9ef686ab78273390acdb0.key]
+schema = 12
+scope = "packages:naia-ci-checks"
+content = "49ad9ada99ef733708269151e5b83dbd58622c9b75fc6f2c01fb40f66b61116b"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-ci-checks", "--bin", "check_no_escaping_path_deps", "--no-fail-fast"]
+
+[proofs.cde9fdb820adc715a617e45227234e69f7f6f41e7f6d1b27c2818223ddc6b1da]
+job = "fdbbfd360ac82"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.cde9fdb820adc715a617e45227234e69f7f6f41e7f6d1b27c2818223ddc6b1da.key]
+schema = 12
+scope = "packages:naia-bevy-server"
+content = "f0afc822ce9b1e590ca8a156c921cf20084f3593e7212d4d33af115c6a770ced"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-bevy-server", "--test", "despawn_app_removed_entity", "--no-fail-fast"]
+
+[proofs.d04ce7bbe38cb00fb32c5dc632209455800cb75ef6e26653d991a00d33af3e19]
+job = "f387a506c174c"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.d04ce7bbe38cb00fb32c5dc632209455800cb75ef6e26653d991a00d33af3e19.key]
+schema = 12
+scope = "packages:naia-test-harness"
+content = "529784a615b1e00ea8bfedf10ad6c1234e48d6b6665652ea465a273025ec4116"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-test-harness", "--test", "quiet_tick_progress", "--features", "deterministic", "--no-fail-fast"]
+
+[proofs.d67f5d7a5e769eac96fe14eccaadced633faeae0219a1796e1b6d6a0efaac4c7]
+job = "fb872ea2683e2"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.d67f5d7a5e769eac96fe14eccaadced633faeae0219a1796e1b6d6a0efaac4c7.key]
+schema = 12
+scope = "packages:naia-ice-gather-sensor"
+content = "a6089626058ca0eea4741647c6fda28b962ef07f9ab5272a198dbf81ce7e0d12"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-ice-gather-sensor", "--bin", "session_proxy", "--no-fail-fast"]
+
+[proofs.d68aa199dba04c3fa41eaa6b0ba9e8f2b1b85d159bb11ce0ebea1d88868765a2]
+job = "f60ab48baef1e"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.d68aa199dba04c3fa41eaa6b0ba9e8f2b1b85d159bb11ce0ebea1d88868765a2.key]
+schema = 12
+scope = "packages:naia-bevy-shared"
+content = "0c08fd01c682f924884309ab592dd25983ebbc480fbcf4cada3107b7cdfa7a31"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--locked", "-p", "naia-bevy-shared", "--test", "derive_flavor_parity", "--test", "facade_tier_parity", "--no-fail-fast"]
+
+[proofs.e4344129826e936e27b6dbb52a5e454a7c51909499c0998ef1b8b57b5792cd3b]
+job = "f8d67adc02dfe"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.e4344129826e936e27b6dbb52a5e454a7c51909499c0998ef1b8b57b5792cd3b.key]
+schema = 12
+scope = "packages:naia-loom"
+content = "30b9440c7faa1f10551a8643f1baef6b2f1cbce5e489a721cb6ed50b62168562"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "--config", 'build.rustflags=["--cfg","loom"]', "-p", "naia-loom", "--lib", "--no-fail-fast"]
+
+[proofs.e45d9953c9e257b8c6e8cc7583635bcc2a8318ada19214f42635052a75111b82]
+job = "ffef0d396675a"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.e45d9953c9e257b8c6e8cc7583635bcc2a8318ada19214f42635052a75111b82.key]
+schema = 12
+scope = "packages:naia-shared"
+content = "8c9f9a3296f0ec9143168d8069e6dfcf4c8e78b0c9da9f604866c73cf779a46e"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-shared", "--lib", "--features", "e2e_debug,zstd,zstd_support", "--no-fail-fast"]
+
+[proofs.ecab44b8c3cc6f00d34957617f813f0cccde633cc003732c665d85f2de008623]
+job = "ff4a4c41f4c46"
+head = "5b570f3c58bd6e32d57337a5ab752d7e4f4f1ae4"
+
+[proofs.ecab44b8c3cc6f00d34957617f813f0cccde633cc003732c665d85f2de008623.key]
+schema = 12
+scope = "packages:naia-server"
+content = "642e8aeb049923e151d7a86d0175ca76cb84d364dc6aca2c3f660737cda466e4"
+siblings = []
+toolchain = """
+rustc 1.100.0-nightly (bff8e12ff 2026-08-26)
+binary: rustc
+commit-hash: bff8e12ff5e6bcd53dfb1dbccdcec80a60a856ed
+commit-date: 2026-08-26
+host: x86_64-unknown-linux-gnu
+release: 1.100.0-nightly
+LLVM version: 23.1.0
+cargo 1.100.0-nightly (e8cb624d5 2026-08-22)"""
+program_sha256 = "0b3a42a9920c65d99e15fed889b52d6e1781b7d9daeac65fff57ff1257e75e01"
+env = []
+cargo_config_sha256 = "e0c9c8af1079a355e7c0480f7c4da657bfa11368985b9101e66c833cea17d920"
+argv = ["cargo", "test", "-p", "naia-server", "--lib", "--features", "test_time,test_utils,transport_local,transport_webrtc,e2e_debug,f3_diag,zstd_support", "--no-fail-fast"]
