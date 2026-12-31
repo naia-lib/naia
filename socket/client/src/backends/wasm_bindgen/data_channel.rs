@@ -355,7 +355,7 @@ impl DataChannel {
                                             let peer_add_failure_callback =
                                                 Closure::wrap(peer_add_failure_func);
 
-                                            peer_5.add_ice_candidate_with_rtc_ice_candidate_and_success_callback_and_failure_callback(
+                                            let _ = peer_5.add_ice_candidate_with_rtc_ice_candidate_and_success_callback_and_failure_callback(
                                                 &candidate,
                                                 peer_add_success_callback.as_ref().unchecked_ref(),
                                                 peer_add_failure_callback.as_ref().unchecked_ref());
@@ -371,7 +371,7 @@ impl DataChannel {
                                     rtc_session_desc_init_dict
                                         .set_sdp(session_response_answer.sdp.as_str());
 
-                                    peer_4
+                                    let _ = peer_4
                                         .set_remote_description(&rtc_session_desc_init_dict)
                                         .then(&remote_desc_callback);
 
@@ -528,7 +528,7 @@ impl DataChannel {
                     });
                     let peer_desc_callback = Closure::wrap(peer_desc_func);
 
-                    peer_2
+                    let _ = peer_2
                         .set_local_description(&session_description)
                         .then(&peer_desc_callback);
                     peer_desc_callback.forget();
@@ -540,7 +540,7 @@ impl DataChannel {
                 });
                 let peer_error_callback = Closure::wrap(peer_error_func);
 
-                peer.create_offer().then(&peer_offer_callback);
+                let _ = peer.create_offer().then(&peer_offer_callback);
 
                 peer_offer_callback.forget();
                 peer_error_callback.forget();
@@ -553,7 +553,7 @@ impl DataChannel {
 
                 let channel_onmsg_func: Box<dyn FnMut(MessageEvent)> =
                     Box::new(move |evt: MessageEvent| {
-                        main_port_2.post_message(&evt.data());
+                        main_port_2.post_message(&evt.data()).ok();
                     });
                 let channel_onmsg_closure = Closure::wrap(channel_onmsg_func);
 
