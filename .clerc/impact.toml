@@ -265,7 +265,7 @@ argv = ["cargo", "clippy", "--locked", "-p", "naia-shared", "--target", "wasm32-
 
 [[leg]]
 checks = ["lint:wasm-client"]
-argv = ["cargo", "clippy", "--locked", "-p", "naia-client", "--target", "wasm32-unknown-unknown", "--features", "wbindgen", "--keep-going", "--", "-D", "warnings"]
+argv = ["cargo", "clippy", "--locked", "-p", "naia-client", "--target", "wasm32-unknown-unknown", "--features", "wbindgen,transport_webrtc", "--keep-going", "--", "-D", "warnings"]
 
 [[leg]]
 checks = ["lint:wasm-bevy-client"]
